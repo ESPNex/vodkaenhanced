@@ -26,6 +26,7 @@ const STRINGS = [
   'AegisDX installed.',
   'AegisDX removed.',
   'Not bundled with this build. Copy dxgi.dll and aegisdx.ini from the release zip next to vodka.exe.',
+  'AegisDX budget',
 ]
 
 // Loanwords and identical cognates that legitimately match the English key.
@@ -63,8 +64,9 @@ test('AegisDX launcher strings are translated, not copied from English', () => {
 test('AegisDX rows wire every UI string through translation', () => {
   const rows = readFileSync(new URL('../src/pages/settings/aegisdx-rows.ts', import.meta.url), 'utf8')
   const rowsTs = readFileSync(new URL('../src/pages/settings/rows.ts', import.meta.url), 'utf8')
+  const fit = readFileSync(new URL('../src/vram-fit.ts', import.meta.url), 'utf8')
   for (const key of STRINGS) {
     const needle = "'" + key + "'"
-    assert.ok(rows.includes(needle) || rowsTs.includes(needle), 'UI never uses ' + JSON.stringify(key))
+    assert.ok(rows.includes(needle) || rowsTs.includes(needle) || fit.includes(needle), 'UI never uses ' + JSON.stringify(key))
   }
 })

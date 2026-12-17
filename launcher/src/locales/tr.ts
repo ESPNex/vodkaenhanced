@@ -1442,4 +1442,5 @@ export default {
   "AegisDX installed.": "AegisDX kuruldu.",
   "AegisDX removed.": "AegisDX kaldırıldı.",
   "Not bundled with this build. Copy dxgi.dll and aegisdx.ini from the release zip next to vodka.exe.": "Bu derlemede yok. Sürüm zip'inden dxgi.dll ve aegisdx.ini dosyalarını vodka.exe'nin yanına kopyalayın.",
+  "AegisDX budget": "AegisDX bütçesi",
 } satisfies Record<string, string>

@@ -100,6 +100,7 @@ function fixture(storage = new Map()) {
     settingsLoaded: true, values: { ...stacked }, pendingSettingWrites: {}, writes: [], evaluateConfigFit, trimEdits, fitSignature,
     tx: (key, ...params) => key.replace(/\{(\d+)\}/g, (_, index) => params[index]), icons: { close: 'X' },
     getLanguage: () => 'en', updateQuickGraphics() {}, saveConfig: async () => {},
+    aegisdxFitOverride: () => undefined,
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v), removeItem: k => storage.delete(k) },
     flushSettingWrites() { app.writes.push(app.pendingSettingWrites); app.pendingSettingWrites = {} },
   }
@@ -261,7 +262,7 @@ test('VRAM labels and all structured reasons are translated across the 13 catalo
   assert.equal(files.length, 13)
   const keys = ['Approx. VRAM fit', '{0} / {1} GB usable', 'Heavy VRAM', 'Experimental', 'Trim to fit', 'Undo',
     'Graphics settings trimmed.', 'Dismiss', presetAdvice, minimumVramAdvice,
-    'Estimated VRAM use meets or exceeds the usable budget of {0} GB.', 'At most {0} GB of VRAM headroom.',
+    'Estimated VRAM use meets or exceeds the usable budget of {0} GB.', 'At most {0} GB of VRAM headroom.', 'AegisDX budget',
     ...fixture().currentFit().segments.slice(1).map(s => s.labelKey)]
   for (const file of files) {
     const { default: catalog } = await import(new URL(file, locales))
@@ -302,4 +303,15 @@ test('profile operations refresh fit and drop Trim Undo even for identical setti
     app.handleFitAction('undo-fit')
     assert.equal(app.writes.length, 1)
   }
+})
+
+test('AegisDX budget override feeds the fit meter', () => {
+  const hw = { arch: 'ada', vendorId: 0x10de, vramBytes: 6 * 2 ** 30 }
+  const cfg = config()
+  assert.equal(evaluateConfigFit(hw, cfg, {}).budget_gb, 5.28)
+  assert.equal(evaluateConfigFit(hw, cfg, {}, { absoluteGb: 5.5 }).budget_gb, 5.5)
+  assert.equal(evaluateConfigFit(hw, cfg, {}, { boostMb: 256 }).budget_gb, 5.53)
+  const fit = evaluateConfigFit(hw, cfg, {}, { absoluteGb: 5.5 })
+  assert.equal(fit.total_vram_gb, 6)
+  assert.notEqual(fitSignature(hw, cfg, {}), fitSignature(hw, cfg, {}, { absoluteGb: 5.5 }))
 })

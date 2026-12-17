@@ -1604,4 +1604,5 @@ export default {
   "AegisDX installed.": "AegisDX をインストールしました。",
   "AegisDX removed.": "AegisDX を削除しました。",
   "Not bundled with this build. Copy dxgi.dll and aegisdx.ini from the release zip next to vodka.exe.": "このビルドには同梱されていません。リリース zip から dxgi.dll と aegisdx.ini を vodka.exe の横にコピーしてください。",
+  "AegisDX budget": "AegisDX バジェット",
 } satisfies Record<string, string>

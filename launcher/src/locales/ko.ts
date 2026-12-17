@@ -1653,4 +1653,5 @@ export default {
   "AegisDX installed.": "AegisDX를 설치했습니다.",
   "AegisDX removed.": "AegisDX를 제거했습니다.",
   "Not bundled with this build. Copy dxgi.dll and aegisdx.ini from the release zip next to vodka.exe.": "이 빌드에는 포함되어 있지 않습니다. 릴리스 zip에서 dxgi.dll과 aegisdx.ini를 vodka.exe 옆에 복사하세요.",
+  "AegisDX budget": "AegisDX 예산",
 } satisfies Record<string, string>

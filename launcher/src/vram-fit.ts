@@ -1,4 +1,5 @@
 import { evaluateConfigFit, fitSignature, trimEdits, type ConfigFit } from './budget'
+import { aegisdxFitOverride } from './pages/settings/aegisdx-rows'
 import { icons } from './controls'
 import { applyPreset } from './graphics-presets'
 import { getLanguage } from './i18n'
@@ -30,7 +31,7 @@ function fitValues() {
 }
 
 function signature() {
-  return fitSignature(state.hardware, state.config, fitValues())
+  return fitSignature(state.hardware, state.config, fitValues(), aegisdxFitOverride())
 }
 
 export function currentFit(): ConfigFit {
@@ -42,7 +43,7 @@ export function currentFit(): ConfigFit {
     if (dismissed && dismissed !== key) rememberDismissal(null)
     if (lastTrim && (lastTrim.signature !== key || lastTrim.dataDir !== state.config.paths.dataDir)) lastTrim = undefined
   }
-  return evaluateConfigFit(hardware, state.config, fitValues())
+  return evaluateConfigFit(hardware, state.config, fitValues(), aegisdxFitOverride())
 }
 
 function number(value: number) {
@@ -65,7 +66,7 @@ export function renderFitBar(fit: ConfigFit): string {
     `<span style="${shade(index)}">${tx(part.labelKey)} <bdi>${number(part.gb)}</bdi></span>`).join('')
   return `<div class="fit-meter ${fit.verdict}">
     <div class="fit-summary"><strong>${tx('Approx. VRAM fit')}</strong>
-      <span>${tx('{0} / {1} GB usable', number(fit.estimated_gb), number(fit.budget_gb))}</span>
+      <span>${tx('{0} / {1} GB usable', number(fit.estimated_gb), number(fit.budget_gb))}${aegisdxFitOverride() ? ' · ' + tx('AegisDX budget') : ''}</span>
     </div>
     <div class="fit-track" aria-hidden="true" style="--limit:${percent(fit.budget_gb)}%">${parts}</div>
     <div class="fit-legend">${legend}</div>

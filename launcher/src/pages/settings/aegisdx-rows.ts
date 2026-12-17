@@ -3,6 +3,8 @@ import { flashSaved, setNotice } from '../../feedback'
 import { t } from '../../i18n'
 import { el, tx } from '../../render'
 import { state } from '../../state'
+import { views } from '../../views'
+import type { AegisdxFitOverride } from '../../budget'
 
 /** Mirrors launcher/src-tauri/src/aegisdx.rs (serde camelCase). */
 export interface AegisDxState {
@@ -36,9 +38,24 @@ function fallback(): AegisDxState {
   return { dll: false, ini: false, bundled: false, mode: 'absolute', budgetGb: 5.5, budgetMb: 0, boostMb: 256, capMb: 768, log: true }
 }
 
+function refreshFitUi(): void {
+  views.updateQuickGraphics()
+  if (state.tab === 'Settings') views.refreshSettingsViewPreservingFocus()
+}
+
+/** Effective AegisDX override for the VRAM fit meter; undefined when inactive. */
+export function aegisdxFitOverride(): AegisdxFitOverride | undefined {
+  if (!current && !loading && !state.config.linux) void ensureLoaded()
+  const next = current
+  if (!next || state.config.linux || !next.ini || next.mode === 'off') return undefined
+  if (next.mode === 'absolute') return { absoluteGb: next.budgetMb > 0 ? next.budgetMb / 1024 : next.budgetGb }
+  if (next.mode === 'boost') return { boostMb: next.boostMb }
+  return undefined
+}
+
 function ensureLoaded(): Promise<void> {
   loading ??= invoke<AegisDxState>('aegisdx_load', { larpExe: larpExe() })
-    .then(next => { current = next })
+    .then(next => { current = next; refreshFitUi() })
     .catch(error => {
       current = fallback()
       setNotice(error, true)
@@ -140,14 +157,17 @@ export async function runAegisDxAction(action: string, button: HTMLButtonElement
         values: { ...current, mode: value },
       })
       refresh()
+      refreshFitUi()
       flashSaved(t('Saved'))
     } else if (action === 'install') {
       current = await invoke<AegisDxState>('aegisdx_install', { larpExe: larpExe() })
       refresh()
+      refreshFitUi()
       flashSaved(t('AegisDX installed.'))
     } else if (action === 'remove') {
       current = await invoke<AegisDxState>('aegisdx_remove', { larpExe: larpExe() })
       refresh()
+      refreshFitUi()
       flashSaved(t('AegisDX removed.'))
     }
   } catch (error) {
@@ -192,6 +212,7 @@ export async function setAegisDxField(input: HTMLInputElement): Promise<void> {
   try {
     current = await invoke<AegisDxState>('aegisdx_save', { larpExe: larpExe(), values: next })
     flashSaved(t('Saved'))
+    refreshFitUi()
   } catch (error) {
     setNotice(error, true)
     refresh()
