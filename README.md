@@ -7,18 +7,32 @@
 ## What's new compared to upstream
 
 - **Launcher: AegisDX Video Budget Broker** — a new **Settings → Advanced → AegisDX Video Budget Broker** panel, translated in all 13 launcher locales. Configure mode, forced budget, boost, safety cap and logging; install or remove the bundled proxy with one click.
-- **AegisDX `dxgi.dll` budget proxy** — overrides the DXGI video memory budget seen by the game, so the layer stops rejecting allocations and panic-trimming textures under pressure.
+- **AegisDX `dxgi.dll` budget proxy** — overrides the DXGI video memory budget seen by the game, so the layer keeps allocating instead of rejecting requests and trimming textures mid-game when memory gets tight.
 - **Automatic release builds** — every `v*` tag builds `vodka.exe`, `vodka-launcher.exe`, `vodka-win64.zip`, `VODKA-Setup.exe` and `SHA256SUMS.txt` with GitHub Actions (`scripts/build-release.ps1`).
 
 ## AegisDX in 30 seconds
 
-1. Install with the launcher's **Install AegisDX** button, or copy `aegisdx/dxgi.dll` and `aegisdx/aegisdx.ini` from the release zip next to `vodka.exe` (never into `System32`).
+1. Install with the launcher's **Install AegisDX** button, or copy `aegisdx/dxgi.dll` and `aegisdx/aegisdx.ini` from the release zip next to `vodka.exe` (keep them out of `System32`).
 2. Set the budget in **Settings → Advanced → AegisDX Video Budget Broker** (e.g. `Absolute`, `5.5 GB`).
 3. Play. The F9 overlay must show the forced `budget_mb` (≈`5632` for 5.5 GB on a 6 GB card whose real budget is `5152`), and `aegisdx.log` must report the hook.
 
-### What it does — and does not do
+### How it works (in short)
 
-The real DXGI budget is fixed by Windows (≈5152 MB on an RTX 4050 Laptop 6 GB). AegisDX only changes what the game *reads*. Budget forced above the real value is **not physical VRAM**: WDDM overflows the excess heaps into shared system memory (the "spill" visible as Shared memory on the F9 overlay) instead of rejecting allocations or trimming textures. That overflow runs over PCIe and can produce micro-stutter. Keep regular overshoot at 300–400 MB; `cap_mb=768` is the hard clamp, because the stutter/TDR risk grows sharply beyond it. If stutter gets heavy, lower `budget_gb` (e.g. `5.3`) or switch to `mode=boost` with `boost_mb=256`. Rollback: delete `dxgi.dll` and `aegisdx.ini` from the game folder (or use **Remove AegisDX**).
+Windows decides how much video memory a game may use — the "DXGI budget". AegisDX only changes the number the game *reads*; nothing else. With `Absolute` at 5.5 GB on a 6 GB card, the game simply behaves as if 5.5 GB were available.
+
+The extra room is not real VRAM. When the game goes past the real budget, Windows quietly moves the excess data to system RAM (visible as "Shared memory" in the F9 overlay). This is what stops allocations from being rejected and textures from being trimmed mid-game. The trade-off is that system RAM is slower than VRAM, so you may notice small hitches ("micro-stutter") while the extra room is in use.
+
+### Limits — what to watch
+
+| | Value | Meaning |
+|---|---|---|
+| Comfortable everyday overshoot | 300–400 MB | Smooth in most scenes |
+| Hard cap (`cap_mb`) | 768 MB | AegisDX never goes past this, whatever you configure |
+| Signs you went too far | micro-stutter, in rare cases a driver reset | Lower `budget_gb` (e.g. `5.3`), or use `Boost` with +256 MB |
+
+The real budget is fixed by Windows (≈5152 MB on an RTX 4050 Laptop 6 GB) and AegisDX cannot raise it — it only changes what the game is told.
+
+Want to go back? Delete `dxgi.dll` and `aegisdx.ini` from the game folder, or press **Remove AegisDX** in the launcher.
 
 ## Menyoo DX12 — the `dxgi_chain` method
 
@@ -34,7 +48,7 @@ Notes:
 - The launcher's **Install AegisDX** button installs the plain `dxgi.dll` name; with the chain method, rename the file to `dxgi_chain.dll` after installing (**Remove AegisDX** + **Install AegisDX** restores the plain name).
 - Alternative if chaining does not happen (older Menyoo builds): run Menyoo's installer and choose **"Install as version.dll"** — Menyoo becomes `version.dll` and AegisDX keeps the `dxgi.dll` name.
 - Diagnose load problems with `menyooStuff\menyoo_proxy.log` (Menyoo) and `aegisdx.log` (budget hook).
-- Never run `iex (irm ...)` commands found in GitHub comment sections; that is malicious spam.
+- A small safety note: comments in GitHub issues promising a one-click fix through `iex (irm ...)` commands are scam posts — best ignored.
 
 ## Configuration (`aegisdx.ini`)
 
@@ -79,4 +93,4 @@ Antivirus heuristics sometimes flag proxy DLLs (the same happens to ReShade and 
 - **[@skuza](https://github.com/skuza-oss)** and the upstream [skuza-oss/vodka](https://github.com/skuza-oss/vodka) community for VODKA.
 - AegisDX Video Budget Broker and VODKA Enhanced by **[@ESPNex](https://github.com/ESPNex)**.
 
-Personal single-player use on your own machine only. Do not use with multiplayer or anti-cheat protected games.
+This is meant for personal single-player use on your own machine — please keep it away from multiplayer or anti-cheat protected games.

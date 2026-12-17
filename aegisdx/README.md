@@ -5,11 +5,12 @@ game. It intercepts `QueryVideoMemoryInfo` (the API the layer uses to read the
 budget) and reports the budget you configure instead of the real one chosen by
 Windows.
 
-Forcing a budget above the real value does not create physical VRAM: WDDM
-overflows the excess heaps into shared system memory (the "spill" visible as
-Shared memory on the F9 overlay) instead of rejecting allocations or trimming
-textures. That overflow is much slower than VRAM and can produce
-micro-stutter; it is not free headroom.
+Forcing a budget above the real value does not create physical VRAM. When the
+game goes past the real budget, Windows quietly moves the excess data to
+system RAM (the "spill" visible as Shared memory on the F9 overlay) instead of
+rejecting allocations or trimming textures. This is what keeps the game
+allocating smoothly — but system RAM is slower than VRAM, so the extra room
+can show up as micro-stutter. It is borrowed room, not free speed.
 
 ## Configuration (`aegisdx.ini`)
 
@@ -54,16 +55,19 @@ DLL next to the game executable.
 Rollback: delete `dxgi.dll` and `aegisdx.ini` from the game folder (the
 launcher's **Remove AegisDX** button does this).
 
-## Honesty notes (read before blaming crashes)
+## Limits and what to expect
 
-- The real budget is fixed by Windows (≈5152 MB on an RTX 4050 Laptop 6 GB).
-  Everything forced above it lives in system RAM over PCIe.
-- WDDM demotion normally does not crash, but it can. Keep the overshoot at
-  300–400 MB for regular use; `cap_mb=768` is the hard safety clamp.
-- If stutter gets heavy, lower `budget_gb` (e.g. 5.3) or use `mode=boost` with
-  `boost_mb=256`.
-- Suggested companion settings: Series S, DLSS Performance, textures one or
-  two levels down, Trim to fit.
+- Windows fixes the real budget (≈5152 MB on an RTX 4050 Laptop 6 GB).
+  Everything AegisDX adds on top lives in system RAM, which is slower.
+- 300–400 MB of overshoot is comfortable for regular use. `cap_mb=768` is the
+  hard limit: whatever you configure, the proxy never goes past it.
+- Moving data to system RAM usually works without crashes. Under very heavy
+  pressure a driver reset is still possible — AegisDX lowers that risk, it
+  cannot remove it entirely.
+- If you notice heavy stutter, lower `budget_gb` (e.g. 5.3) or switch to
+  `mode=boost` with `boost_mb=256`.
+- Companion settings that pair well: Series S, DLSS Performance, textures one
+  or two levels down, Trim to fit.
 
 ## Coexistence with other `dxgi.dll` proxies (e.g. Menyoo DX12)
 
@@ -90,5 +94,5 @@ SpecialK); rebuild locally if you prefer a binary you trust.
 
 ## Scope
 
-Personal single-player use on your own machine. Do not use with multiplayer or
-anti-cheat protected games.
+This is meant for personal single-player use on your own machine — please keep
+it away from multiplayer or anti-cheat protected games.
