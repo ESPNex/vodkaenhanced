@@ -99,6 +99,7 @@ jobs:
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          name: VODKA ${{ github.ref_name }}
           body_path: docs/releases/${{ github.ref_name }}.md
           files: |
             AegisDX-${{ github.ref_name }}-win64.zip
