@@ -7,6 +7,7 @@
 ### Launcher
 - New Settings → Advanced → AegisDX Video Budget Broker panel, translated in all 13 launcher locales: mode (Absolute / Boost / Off), forced budget (GB), budget boost (MB), safety cap (MB) and `aegisdx.log` toggle. All values save to `aegisdx.ini` next to the game executable.
 - One-click Install AegisDX / Remove AegisDX for the bundled `dxgi.dll` proxy, with install and bundle state surfaced in the panel.
+- The Approx. VRAM fit meter, the Play hint and Trim to fit evaluate against the AegisDX effective budget (forced budget in Absolute mode, base estimate plus increment in Boost) and label it in the meter.
 
 ### AegisDX (dxgi.dll proxy)
 - Overrides the DXGI video memory budget (`QueryVideoMemoryInfo`) seen by the game: Absolute forces an exact budget, Boost adds to the real budget, and `cap_mb` clamps the overshoot (default 768 MB). Verified on an RTX 4050 Laptop 6 GB: real budget 5152 MB → forced 5632 MB.
