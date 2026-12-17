@@ -36,8 +36,19 @@ jobs:
     name: VODKA Windows build
     runs-on: windows-latest
     continue-on-error: true
+    # AegisDX is bundled into the payload and the zip now: the freshly built
+    # dxgi.dll is downloaded below so the packages never ship a stale proxy.
+    needs: aegisdx
     steps:
       - uses: actions/checkout@v4
+      # dxgi.dll lands in aegisdx/, where build-release.ps1 picks it up for the
+      # payload root and the zip. The downloaded file replaces the committed
+      # one and makes the checkout dirty on purpose - hence -AllowDirty.
+      - name: Download compiled AegisDX proxy
+        uses: actions/download-artifact@v4
+        with:
+          name: aegisdx-dll
+          path: aegisdx
       - name: Install NSIS
         run: choco install nsis -y --no-progress
       - uses: pnpm/action-setup@v4
@@ -53,7 +64,7 @@ jobs:
         run: rustup show
       - name: Build release packages (scripts/build-release.ps1)
         shell: pwsh
-        run: ./scripts/build-release.ps1
+        run: ./scripts/build-release.ps1 -AllowDirty
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -78,8 +89,13 @@ jobs:
           cp aegisdx/aegisdx.ini aegisdx/README.md out/
           cd out
           zip "../AegisDX-${GITHUB_REF_NAME}-win64.zip" dxgi.dll aegisdx.ini README.md
-      - name: Merge AegisDX into vodka-win64.zip and refresh SHA256SUMS.txt
-        run: python3 scripts/ci/merge-aegisdx.py artifacts/vodka-dist out
+      - name: Add AegisDX zip to SHA256SUMS.txt
+        run: |
+          # vodka-win64.zip and VODKA-Setup.exe already contain dxgi.dll and
+          # aegisdx.ini at the package root (bundled by build-release.ps1), so
+          # only the standalone AegisDX zip is hashed here on top of the sums
+          # the Windows build produced ("hash  filename" lines).
+          sha256sum "AegisDX-${GITHUB_REF_NAME}-win64.zip" >> artifacts/vodka-dist/SHA256SUMS.txt
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:

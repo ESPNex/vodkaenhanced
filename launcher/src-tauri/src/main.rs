@@ -326,16 +326,6 @@ fn aegisdx_save(larp_exe: PathBuf, values: aegisdx::AegisDx) -> Reply<aegisdx::A
 }
 
 #[tauri::command]
-fn aegisdx_install(larp_exe: PathBuf) -> Reply<aegisdx::AegisDx> {
-    reply(aegisdx::install(&larp_exe))
-}
-
-#[tauri::command]
-fn aegisdx_remove(larp_exe: PathBuf) -> Reply<aegisdx::AegisDx> {
-    reply(aegisdx::remove(&larp_exe))
-}
-
-#[tauri::command]
 fn load_settings(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<Values> {
     let _lock = state.settings_io.lock().unwrap();
     reply(config::data_dir(&data_dir).and_then(|dir| settings::load(&dir)))
@@ -759,8 +749,6 @@ fn main() {
             export_profile,
             aegisdx_load,
             aegisdx_save,
-            aegisdx_install,
-            aegisdx_remove,
             load_settings,
             save_settings,
             load_bindings,

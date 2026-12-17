@@ -305,13 +305,12 @@ test('profile operations refresh fit and drop Trim Undo even for identical setti
   }
 })
 
-test('AegisDX budget override feeds the fit meter', () => {
+test('AegisDX automatic budget feeds the fit meter', () => {
   const hw = { arch: 'ada', vendorId: 0x10de, vramBytes: 6 * 2 ** 30 }
   const cfg = config()
   assert.equal(evaluateConfigFit(hw, cfg, {}).budget_gb, 5.28)
-  assert.equal(evaluateConfigFit(hw, cfg, {}, { absoluteGb: 5.5 }).budget_gb, 5.5)
-  assert.equal(evaluateConfigFit(hw, cfg, {}, { boostMb: 256 }).budget_gb, 5.53)
-  const fit = evaluateConfigFit(hw, cfg, {}, { absoluteGb: 5.5 })
+  assert.equal(evaluateConfigFit(hw, cfg, {}, { auto: true }).budget_gb, 5.78)
+  const fit = evaluateConfigFit(hw, cfg, {}, { auto: true })
   assert.equal(fit.total_vram_gb, 6)
-  assert.notEqual(fitSignature(hw, cfg, {}), fitSignature(hw, cfg, {}, { absoluteGb: 5.5 }))
+  assert.notEqual(fitSignature(hw, cfg, {}), fitSignature(hw, cfg, {}, { auto: true }))
 })

@@ -6,26 +6,10 @@ const LANGS = ['ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pl', 'pt-BR', 'ru', 't
 
 const STRINGS = [
   'AegisDX Video Budget Broker',
-  'AegisDX status',
   'dxgi.dll installed',
   'dxgi.dll missing',
-  'Forces the DXGI video memory budget shown to the game. Budget above the real value overflows into shared system memory with possible micro-stutter.',
-  'Mode',
-  'Absolute',
-  'Boost',
-  'Off (pass-through)',
-  'Forced budget (GB)',
-  'Forces this exact budget in Absolute mode.',
-  'Budget boost (MB)',
-  'Added on top of the real budget in Boost mode.',
-  'Safety cap (MB)',
-  'Maximum overshoot above the real budget. Above 768 MB the stutter and TDR risk grows sharply.',
   'Write aegisdx.log',
-  'Install AegisDX',
-  'Remove AegisDX',
-  'AegisDX installed.',
-  'AegisDX removed.',
-  'Not bundled with this build. Copy dxgi.dll and aegisdx.ini from the release zip next to vodka.exe.',
+  'The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.',
   'AegisDX budget',
 ]
 

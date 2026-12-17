@@ -1,27 +1,28 @@
 /*
  * ============================================================
  *  AegisDX - Video Budget Broker
- *  Proxy dxgi.dll per l'override del budget DXGI (segmento LOCAL).
+ *  dxgi.dll proxy that adjusts the DXGI video memory budget
+ *  (LOCAL segment) seen by the game.
  *
- *  Come funziona:
- *   - Si sostituisce a dxgi.dll accanto a vodka.exe (la DLL search
- *     order di Windows cerca la cartella dell'exe per prima).
- *   - Inoltra tutti gli export al vero dxgi.dll di System32.
- *   - Alla creazione della factory DXGI intercetta il vtable di
- *     QueryVideoMemoryInfo e modifica il campo Budget (LOCAL)
- *     restituito al gioco.
- *   - L'allocazione oltre il budget reale viene gestita da WDDM:
- *     le heap eccedenti vengono demote in memoria di sistema
- *     (lo "spill in RAM" automatico). Il cap configurato decide
- *     dove il gioco torna a trimmare.
+ *  How it works:
+ *   - It replaces dxgi.dll next to vodka.exe (the Windows DLL
+ *     search order looks in the exe folder first).
+ *   - It forwards every export to the real System32 dxgi.dll.
+ *   - When the DXGI factory is created it patches the
+ *     QueryVideoMemoryInfo vtable and adjusts the Budget (LOCAL)
+ *     field returned to the game.
+ *   - The budget adapts automatically to what is really in use
+ *     (NVIDIA driver, DWM, other apps): the real budget already
+ *     tracks those usages, and the game is shown about 3/32 (~9%)
+ *     more than that, up to a hard extra limit of cap_mb. Memory
+ *     allocated past the real budget is demoted by WDDM into
+ *     system RAM (the automatic "spill"); the cap decides where
+ *     the game starts trimming again.
  *
- *  Config (aegisdx.ini accanto alla DLL, o variabili AEGISDX_*):
+ *  Config (aegisdx.ini next to the DLL, or AEGISDX_* variables):
  *    [budget]
- *    mode=absolute|boost|off
- *    budget_gb=5.5        (mode=absolute)
- *    budget_mb=5632       (alternativa a budget_gb)
- *    boost_mb=256         (mode=boost)
- *    cap_mb=768           (max overshoot oltre il budget reale)
+ *    mode=auto|off        (auto = automatic budget, default)
+ *    cap_mb=768           (hard limit on the automatic headroom)
  *    log=1
  * ============================================================
  */
@@ -48,11 +49,9 @@ static int  g_log_on = 1;
 static char g_dir[MAX_PATH];
 static char g_logpath[MAX_PATH + 32];
 
-enum { MODE_OFF = 0, MODE_ABS = 1, MODE_BOOST = 2 };
-static int g_mode = MODE_BOOST;
-static unsigned long long g_abs_bytes   = 0;
-static unsigned long long g_boost_bytes = 256ull << 20;
-static unsigned long long g_cap_bytes   = 768ull << 20;
+enum { MODE_OFF = 0, MODE_AUTO = 1 };
+static int g_mode = MODE_AUTO;
+static unsigned long long g_cap_bytes = 768ull << 20;
 
 static void log_line(const char* fmt, ...)
 {
@@ -85,42 +84,25 @@ static void load_cfg(void)
     char buf[64];
     snprintf(ini, sizeof ini, "%s\\aegisdx.ini", g_dir);
 
-    GetPrivateProfileStringA("budget", "mode", "boost", buf, sizeof buf, ini);
-    if (lstrcmpiA(buf, "off") == 0)            g_mode = MODE_OFF;
-    else if (lstrcmpiA(buf, "absolute") == 0)  g_mode = MODE_ABS;
-    else                                       g_mode = MODE_BOOST;
+    /* mode=auto (default) tracks real VRAM use; mode=off disables the override. */
+    GetPrivateProfileStringA("budget", "mode", "auto", buf, sizeof buf, ini);
+    if (lstrcmpiA(buf, "off") == 0) g_mode = MODE_OFF;
+    else                            g_mode = MODE_AUTO;
 
-    GetPrivateProfileStringA("budget", "budget_mb", "", buf, sizeof buf, ini);
-    if (buf[0]) g_abs_bytes = strtoull(buf, NULL, 10) << 20;
-
-    GetPrivateProfileStringA("budget", "budget_gb", "", buf, sizeof buf, ini);
-    if (buf[0]) g_abs_bytes = (unsigned long long)(strtod(buf, NULL) * 1024.0 * 1024.0 * 1024.0);
-
-    GetPrivateProfileStringA("budget", "boost_mb", "", buf, sizeof buf, ini);
-    if (buf[0]) g_boost_bytes = strtoull(buf, NULL, 10) << 20;
-
+    /* Hard limit on the automatic headroom (MB). */
     GetPrivateProfileStringA("budget", "cap_mb", "", buf, sizeof buf, ini);
     if (buf[0]) g_cap_bytes = strtoull(buf, NULL, 10) << 20;
 
     GetPrivateProfileStringA("budget", "log", "", buf, sizeof buf, ini);
     if (buf[0]) g_log_on = atoi(buf);
 
-    /* override da variabili d'ambiente */
-    if (GetEnvironmentVariableA("AEGISDX_BUDGET_MB", buf, sizeof buf)) {
-        g_abs_bytes = strtoull(buf, NULL, 10) << 20; g_mode = MODE_ABS;
-    }
-    if (GetEnvironmentVariableA("AEGISDX_BUDGET_GB", buf, sizeof buf)) {
-        g_abs_bytes = (unsigned long long)(strtod(buf, NULL) * 1024.0 * 1024.0 * 1024.0);
-        g_mode = MODE_ABS;
-    }
-    if (GetEnvironmentVariableA("AEGISDX_BOOST_MB", buf, sizeof buf)) {
-        g_boost_bytes = strtoull(buf, NULL, 10) << 20;
-        if (g_mode != MODE_ABS) g_mode = MODE_BOOST;
-    }
+    /* Environment overrides (debugging). */
     if (GetEnvironmentVariableA("AEGISDX_MODE", buf, sizeof buf)) {
-        if (lstrcmpiA(buf, "off") == 0)           g_mode = MODE_OFF;
-        else if (lstrcmpiA(buf, "absolute") == 0) g_mode = MODE_ABS;
-        else if (lstrcmpiA(buf, "boost") == 0)    g_mode = MODE_BOOST;
+        if (lstrcmpiA(buf, "off") == 0) g_mode = MODE_OFF;
+        else                            g_mode = MODE_AUTO;
+    }
+    if (GetEnvironmentVariableA("AEGISDX_CAP_MB", buf, sizeof buf)) {
+        g_cap_bytes = strtoull(buf, NULL, 10) << 20;
     }
 }
 
@@ -155,15 +137,17 @@ static HRESULT STDMETHODCALLTYPE hk_qvmi(void* self, unsigned node, int seg, voi
         unsigned long long* p = (unsigned long long*)pInfo;
         unsigned long long real = p[0];
         if (real > (1ull << 20)) {
-            unsigned long long fake;
-            if (g_mode == MODE_ABS) fake = g_abs_bytes ? g_abs_bytes : real;
-            else                    fake = real + g_boost_bytes;
-            if (fake > real + g_cap_bytes) fake = real + g_cap_bytes;
-            if (fake > real) {
+            /* Automatic headroom: about 3/32 (~9%) of the real budget,
+               hard-capped. The real budget already tracks what the
+               NVIDIA driver, DWM and other apps actually use. */
+            unsigned long long extra = (real >> 4) + (real >> 5);
+            if (extra > g_cap_bytes) extra = g_cap_bytes;
+            if (extra) {
+                unsigned long long fake = real + extra;
                 p[0] = fake;
                 if (InterlockedIncrement(&g_calls) <= 3)
-                    log_line("QueryVideoMemoryInfo LOCAL: reale=%llu MB -> budget=%llu MB (usage=%llu MB)",
-                             real >> 20, fake >> 20, p[1] >> 20);
+                    log_line("QueryVideoMemoryInfo LOCAL: real=%llu MB -> budget=%llu MB (auto +%llu MB, usage=%llu MB)",
+                             real >> 20, fake >> 20, extra >> 20, p[1] >> 20);
             }
         }
     }
@@ -209,12 +193,12 @@ static int try_patch(void* adapter)
             g_nhooks++;
             vtbl[s] = (void*)&hk_qvmi;
             VirtualProtect(&vtbl[s], sizeof(void*), oldp, &oldp);
-            log_line("hook attivo: QueryVideoMemoryInfo slot %d (budget reale %llu MB)",
+            log_line("hook active: QueryVideoMemoryInfo slot %d (real budget %llu MB)",
                      s, v0 >> 20);
             return s;
         }
     }
-    log_line("hook NON installato: QueryVideoMemoryInfo non trovato (mappa sconosciuta)");
+    log_line("hook NOT installed: QueryVideoMemoryInfo not found (unknown layout)");
     return -1;
 }
 
@@ -353,7 +337,7 @@ static DWORD WINAPI boot_thread(LPVOID unused)
         Sleep(100);
     }
     if (g_nhooks == 0)
-        log_line("auto-attach: hook non installato dopo 2s (vedi log precedenti)");
+        log_line("auto-attach: hook not installed after 2s (see earlier lines)");
     return 0;
 }
 
@@ -372,13 +356,9 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID reserved)
         if (slash) *slash = 0;
         snprintf(g_logpath, sizeof g_logpath, "%s\\aegisdx.log", g_dir);
         load_cfg();
-        log_line("AegisDX Video Budget Broker avviato (pid=%lu)", GetCurrentProcessId());
-        if (g_mode == MODE_ABS)
-            log_line("config: mode=absolute budget=%llu MB cap=%llu MB",
-                     g_abs_bytes >> 20, g_cap_bytes >> 20);
-        else if (g_mode == MODE_BOOST)
-            log_line("config: mode=boost +%llu MB cap=%llu MB",
-                     g_boost_bytes >> 20, g_cap_bytes >> 20);
+        log_line("AegisDX Video Budget Broker started (pid=%lu)", GetCurrentProcessId());
+        if (g_mode == MODE_AUTO)
+            log_line("config: mode=auto cap=%llu MB", g_cap_bytes >> 20);
         else
             log_line("config: mode=off (pass-through)");
     } else if (reason == DLL_PROCESS_DETACH) {

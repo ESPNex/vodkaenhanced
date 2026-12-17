@@ -1443,4 +1443,5 @@ export default {
   "AegisDX removed.": "AegisDX quitado.",
   "Not bundled with this build. Copy dxgi.dll and aegisdx.ini from the release zip next to vodka.exe.": "No incluido en esta compilación. Copia dxgi.dll y aegisdx.ini del zip de la release junto a vodka.exe.",
   "AegisDX budget": "Presupuesto AegisDX",
+  "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.": "El presupuesto de memoria de vídeo se adapta automáticamente a lo que se usa realmente (driver NVIDIA, DWM, otras apps): el juego ve aproximadamente un 9 % más que el presupuesto real, con un límite extra fijo de 768 MB.",
 } satisfies Record<string, string>

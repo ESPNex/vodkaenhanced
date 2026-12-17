@@ -7,7 +7,7 @@ import { setLanguage, t } from './i18n'
 import { type ModChange } from './mods'
 import { firstRunProcessChanged, runFirstRunAction } from './pages/first-run'
 import { editShortcut, setWindowPreference } from './pages/settings-launcher-rows'
-import { runAegisDxAction, setAegisDxField } from './pages/settings/aegisdx-rows'
+import { setAegisDxField } from './pages/settings/aegisdx-rows'
 import {
   commitCapturedKey,
   domKeyToToken,
@@ -145,8 +145,6 @@ function wireEvents(): void {
         selectTab(button.dataset.tab, button.getAttribute('role') !== 'tab')
       } else if (button.dataset.onboard) {
         await runFirstRunAction(button, pickPath, launchProcess)
-      } else if (button.dataset.aegisdxAction) {
-        await runAegisDxAction(button.dataset.aegisdxAction, button)
       } else if (button.dataset.shortcut) {
         await editShortcut(button.dataset.shortcut, flushPendingWrites)
       } else if (button.dataset.action) {

@@ -44,7 +44,7 @@ function outputCost(output: string): number {
 }
 
 /** Effective AegisDX budget override for the fit meter. */
-export type AegisdxFitOverride = { absoluteGb?: number; boostMb?: number }
+export type AegisdxFitOverride = { auto?: boolean }
 
 function measure(hw: Hardware | undefined, launch: LaunchOptions, values: Values, linux: boolean, aegisdx?: AegisdxFitOverride): ConfigFit {
   const arch = hw?.arch ?? 'unknown'
@@ -80,10 +80,9 @@ function measure(hw: Hardware | undefined, launch: LaunchOptions, values: Values
 
   const total = Math.round((hw?.vramBytes ?? 0) * 100 / 2 ** 30)
   let budget = Math.round(total * 88 / 100)
-  // AegisDX: the proxy changes the budget the game reads, so the fit is
-  // evaluated against the effective budget instead of the 88% estimate.
-  if (aegisdx?.absoluteGb != null && aegisdx.absoluteGb > 0) budget = Math.round(aegisdx.absoluteGb * 100)
-  else if (aegisdx?.boostMb != null && aegisdx.boostMb > 0) budget += Math.round(aegisdx.boostMb * 100 / 1024)
+  // AegisDX: the proxy reports about 3/32 (~9%) more than the real budget
+  // the game reads, hard-capped at 768 MB of extra headroom (0.75 GB).
+  if (aegisdx?.auto) budget += Math.min(75, Math.round(budget * 3 / 32))
   const over = budget > 0 && estimate >= budget
   const tight = budget > 0 && estimate + tightMargin >= budget
   const flagged_controls: string[] = []
@@ -156,5 +155,5 @@ export function fitSignature(hw: Hardware | undefined, config: Config, values: V
   const keys = ['upscaler', 'upscaler_mode', 'frame_generator', 'frame_generation', 'ray_reconstruction', 'neural_rendering', 'frame_warp']
   const effective: Values = { ...values, ...config.linux?.pins }
   return JSON.stringify([hw?.arch, hw?.vendorId, hw?.vramBytes, console, resolution, dlssPreset, dlssInt8,
-    ...keys.map(key => effective[key] ?? 'default'), aegisdx?.absoluteGb ?? null, aegisdx?.boostMb ?? null])
+    ...keys.map(key => effective[key] ?? 'default'), aegisdx?.auto ?? null])
 }
