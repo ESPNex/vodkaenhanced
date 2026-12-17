@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.8 - AegisDX Video Budget Broker in the launcher, dxgi budget proxy, automatic release builds
+
+**Community build.** Adds the AegisDX Video Budget Broker (launcher panel + `dxgi.dll` budget proxy) on top of v0.7.7, plus tag-triggered GitHub Actions release builds. The compatibility layer is unchanged from upstream v0.7.7.
+
+### Launcher
+- New Settings → Advanced → AegisDX Video Budget Broker panel, translated in all 13 launcher locales: mode (Absolute / Boost / Off), forced budget (GB), budget boost (MB), safety cap (MB) and `aegisdx.log` toggle. All values save to `aegisdx.ini` next to the game executable.
+- One-click Install AegisDX / Remove AegisDX for the bundled `dxgi.dll` proxy, with install and bundle state surfaced in the panel.
+
+### AegisDX (dxgi.dll proxy)
+- Overrides the DXGI video memory budget (`QueryVideoMemoryInfo`) seen by the game: Absolute forces an exact budget, Boost adds to the real budget, and `cap_mb` clamps the overshoot (default 768 MB). Verified on an RTX 4050 Laptop 6 GB: real budget 5152 MB → forced 5632 MB.
+- Budget above the real value is overflowed by WDDM into shared system memory (possible micro-stutter; no rejected allocations). A boot-thread auto-attach allows coexistence with other `dxgi.dll` proxies through `dxgi_chain.dll` chaining.
+
+### Builds
+- `.github/workflows/release.yml` builds the portable zip and installer with `scripts/build-release.ps1` on every `v*` tag, compiles the AegisDX proxy with MinGW, merges it into `vodka-win64.zip`, and publishes the release with `docs/releases/<tag>.md` notes and refreshed `SHA256SUMS.txt`.
+
 ## 0.7.7 - Shareable profiles, Photo Mode PNGs and GPU-specific shader caching
 
 **Upgrade from v0.7.6.** Keep the cache and allow one shader translation pass, pipeline preparation and a startup manifest refresh. VSH5 translations use new keys. Compatible driver PSO blobs remain reusable. With matching verified GPU profiles, future releases can keep unchanged shader outputs warm. Water replacements, pixel discard cleanup and Radeon translation changes can require new pipelines.
