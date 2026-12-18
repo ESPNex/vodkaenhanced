@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.8.1 - Texture growth no longer refused for copy slabs; binned copy slabs default on
+
+**Community build on v0.7.8.** Two memory-policy defaults around the copy slabs, each with an environment switch to put things back. Targets the v0.7.7 symptom classes "street textures disappear or arrive late while driving despite comfortable VRAM" and "VRAM keeps climbing over long sessions". Full notes: `docs/releases/v0.7.8.1.md`.
+
+### Memory defaults (changed from upstream v0.7.7)
+- Texture growth is no longer refused because copy slabs grew (`cardmem.rs`): since v0.7.7 the card growth check priced copy-slab growth into the same room textures need, so while driving — when slabs grow steadily — texture placements were refused and fell back to slower paths, showing as late or missing textures while the card still had room. The v0.7.6 rule is restored; `LARP_COPY_SLAB_PRICE=1` restores the v0.7.7 pricing.
+- Binned copy slabs (producer and size, per-bin Bind caps) default on (`ownedslab.rs`, upstream `f6426ea` + `41441a0`): upstream measured the copy-pool peak at 746 MB against 1,194 MB on an 8 GB GPU with this pooling. `LARP_COPY_SLAB_BINS=0` restores the unsegregated pools.
+- Already in v0.7.8: copy-slab reuse (`LARP_COPY_SLAB_REUSE`, on) and freed-slot retirement. `LARP_COPY_SLAB_BUDGET` stays opt-in: refusing slab growth can cost more memory than growing it (the removed slab auto-gate's lesson).
+
+### Docs
+- README's AegisDX section now states the two-stage overflow model (real free VRAM above the budget line first, then the WDDM spill to shared RAM) and that the real budget moves with driver, DWM and other apps.
+
 ## 0.7.8 - AegisDX Video Budget Broker in the launcher, dxgi budget proxy, automatic release builds
 
 **Community build.** Adds the AegisDX Video Budget Broker (launcher panel + `dxgi.dll` budget proxy) and tag-triggered GitHub Actions release builds on top of v0.7.7, and changes two stability defaults from upstream (below). Everything else is upstream v0.7.7.

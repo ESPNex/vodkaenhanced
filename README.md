@@ -1,6 +1,6 @@
 # VODKA Enhanced
 
-**VODKA Enhanced** is a community build of **[VODKA](https://github.com/skuza-oss/vodka)** by skuza — a high-performance standalone Windows x64 D3D12 Xbox Series compatibility layer and desktop launcher. It adds the **AegisDX Video Budget Broker** and automatic release builds on top of upstream `v0.7.7`, and changes two stability defaults from upstream (the DLSS Super Resolution feature stays resident, and the frame generation unlocker is opt-in). Everything else is upstream `v0.7.7`.
+**VODKA Enhanced** is a community build of **[VODKA](https://github.com/skuza-oss/vodka)** by skuza — a high-performance standalone Windows x64 D3D12 Xbox Series compatibility layer and desktop launcher. It adds the **AegisDX Video Budget Broker** and automatic release builds on top of upstream `v0.7.7`, and changes two stability defaults from upstream (the DLSS Super Resolution feature stays resident, and the frame generation unlocker is opt-in) plus two memory defaults (texture growth is not refused for copy slabs, and binned copy slabs are on). Everything else is upstream `v0.7.7`.
 
 **This repository and its release archives contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries.** Supply your own copy of the Xbox Series title. The project is independent of the game's developer and publisher.
 
@@ -9,12 +9,13 @@
 - **AegisDX Video Budget Broker** — a small companion (`dxgi.dll` + `aegisdx.ini`) that adjusts the video memory budget the game reads. It is **fully automatic**: the budget follows what is really in use (NVIDIA driver, DWM, other apps). It is **installed together with VODKA** — nothing extra to set up.
 - **Launcher panel** — **Settings → Advanced → AegisDX Video Budget Broker**, translated in all 13 launcher locales, with a single switch for the `aegisdx.log` diagnostics file.
 - **Automatic release builds** — every `v*` tag builds `vodka.exe`, `vodka-launcher.exe`, `vodka-win64.zip`, `VODKA-Setup.exe` and `SHA256SUMS.txt` with GitHub Actions (`scripts/build-release.ps1`).
+- **Stability and memory defaults** — the DLSS Super Resolution feature stays resident (v0.6.3 behaviour), the frame generation unlocker is opt-in (#3938), texture growth is not refused because copy slabs grew (v0.7.6 rule), and binned copy slabs are on. Every change has an environment switch to restore the upstream behaviour.
 
 ## How AegisDX works (in short)
 
 Windows decides how much video memory a game may use — the "DXGI budget" — and that number already moves up and down with what the NVIDIA driver, DWM and other apps actually take. AegisDX changes only the number the game *reads*: it shows about **9% more** than the real budget, with a hard extra limit of **768 MB** (`cap_mb`). Because the base is the live real budget, the number the game sees **adapts automatically** to what is really in use.
 
-The extra room is not real VRAM. When the game goes past the real budget, Windows quietly moves the excess data to system RAM (visible as "Shared memory" in the F9 overlay). This is what stops allocations from being rejected and textures from being trimmed mid-game. The trade-off is that system RAM is slower than VRAM, so you may notice small hitches ("micro-stutter") while the extra room is in use.
+The extra room comes in two stages. First there is the free VRAM that typically sits above the budget line (around 350–400 MB on the tested 6 GB GPU — real and fast). Beyond that, when the game goes past the real budget, Windows quietly moves the excess data to system RAM (visible as "Shared memory" in the F9 overlay). This is what stops allocations from being rejected and textures from being trimmed mid-game. The trade-off is that system RAM is slower than VRAM, so you may notice small hitches ("micro-stutter") while the extra room is in use.
 
 ### Limits — what to watch
 
@@ -24,7 +25,7 @@ The extra room is not real VRAM. When the game goes past the real budget, Window
 | Hard cap (`cap_mb`) | 768 MB | AegisDX never adds more than this, whatever happens |
 | Signs you went too far | micro-stutter, in rare cases a driver reset | Turn `mode=off` in `aegisdx.ini`, or lower `cap_mb` |
 
-AegisDX cannot raise the real budget fixed by Windows (≈5152 MB on an RTX 4050 Laptop 6 GB) — it only changes what the game is told.
+AegisDX cannot raise the hardware limit (5920 MB on an RTX 4050 Laptop 6 GB), and the real budget is not a fixed number — it moves with the driver, DWM and other apps (≈5152 MB on that card in the tested session). AegisDX only changes what the game is told.
 
 Want to go back? Set `mode=off` in `aegisdx.ini`, or delete `dxgi.dll` and `aegisdx.ini` from the VODKA folder.
 
