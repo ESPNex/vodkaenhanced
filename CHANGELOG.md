@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.7.8.1 - Texture growth no longer refused for copy slabs; binned copy slabs default on
+## 0.7.9 - Texture growth no longer refused for copy slabs; binned copy slabs default on
 
-**Community build on v0.7.8.** Two memory-policy defaults around the copy slabs, each with an environment switch to put things back. Targets the v0.7.7 symptom classes "street textures disappear or arrive late while driving despite comfortable VRAM" and "VRAM keeps climbing over long sessions". Full notes: `docs/releases/v0.7.8.1.md`.
+**Community build on v0.7.8.** Two memory-policy defaults around the copy slabs, each with an environment switch to put things back. Targets the v0.7.7 symptom classes "street textures disappear or arrive late while driving despite comfortable VRAM" and "VRAM keeps climbing over long sessions". Full notes: `docs/releases/v0.7.9.md`.
 
 ### Memory defaults (changed from upstream v0.7.7)
 - Texture growth is no longer refused because copy slabs grew (`cardmem.rs`): since v0.7.7 the card growth check priced copy-slab growth into the same room textures need, so while driving — when slabs grow steadily — texture placements were refused and fell back to slower paths, showing as late or missing textures while the card still had room. The v0.7.6 rule is restored; `LARP_COPY_SLAB_PRICE=1` restores the v0.7.7 pricing.
