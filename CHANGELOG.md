@@ -2,7 +2,7 @@
 
 ## 0.7.8 - AegisDX Video Budget Broker in the launcher, dxgi budget proxy, automatic release builds
 
-**Community build.** Adds the AegisDX Video Budget Broker (launcher panel + `dxgi.dll` budget proxy) on top of v0.7.7, plus tag-triggered GitHub Actions release builds. The compatibility layer is unchanged from upstream v0.7.7.
+**Community build.** Adds the AegisDX Video Budget Broker (launcher panel + `dxgi.dll` budget proxy) and tag-triggered GitHub Actions release builds on top of v0.7.7, and changes two stability defaults from upstream (below). Everything else is upstream v0.7.7.
 
 ### Launcher
 - New Settings → Advanced → AegisDX Video Budget Broker panel, translated in all 13 launcher locales, with a single `aegisdx.log` toggle and a status line. The budget itself is automatic by design: it follows what the NVIDIA driver, DWM and other apps really use.
@@ -10,7 +10,11 @@
 
 ### AegisDX (dxgi.dll proxy)
 - Adjusts the DXGI video memory budget (`QueryVideoMemoryInfo`) the game reads: about 3/32 (~9%) more than the real budget, with a hard extra limit of `cap_mb=768 MB`. Measured on an RTX 4050 Laptop 6 GB: real budget 5152 MB → shown ≈5632 MB.
-- The extra room is not physical VRAM: past the real budget, WDDM overflows into shared system memory (possible micro-stutter instead of rejected allocations or forced trims). Installed together with VODKA — the zip and the Setup place `dxgi.dll` + `aegisdx.ini` next to `vodka.exe`. A boot-thread auto-attach allows coexistence with other `dxgi.dll` proxies through `dxgi_chain.dll` chaining. Config stays minimal: `mode=auto|off`, `cap_mb`, `log`.
+- The extra room comes in two stages: the free VRAM that typically sits above the budget line first (≈350–400 MB on the tested 6 GB GPU, real and fast), then a WDDM spill into shared system memory (possible micro-stutter instead of rejected allocations or forced trims). The budget is not a fixed number — it follows driver, DWM and other apps — and 5920 MB is the hardware limit on that card. Installed together with VODKA — the zip and the Setup place `dxgi.dll` + `aegisdx.ini` next to `vodka.exe`. A boot-thread auto-attach allows coexistence with other `dxgi.dll` proxies through `dxgi_chain.dll` chaining. Config stays minimal: `mode=auto|off`, `cap_mb`, `log`.
+
+### Stability defaults (changed from upstream v0.7.7)
+- The DLSS Super Resolution feature now stays resident while Ray Reconstruction runs (the v0.6.3 behaviour): the upstream auto-release on cards under 10 GiB of budget caused multi-second freezes on 6 GB cards when the feature had to be re-created on a fallback. `LARP_DLSS_KEEP_SR=auto` opts into the smart release, `=0` releases SR on the first Ray Reconstruction success.
+- The frame generation unlocker (`MFGUnlocker.dll`) is off by default: it loaded whenever Streamline was present, even with frame generation off, and has hard-locked systems (#3938). The launcher switch still enables it.
 
 ### Builds
 - `.github/workflows/release.yml` builds the portable zip and installer with `scripts/build-release.ps1` on every `v*` tag (AegisDX bundled from the MinGW job artifact), packages the standalone `AegisDX-*-win64.zip`, and publishes the release with `docs/releases/<tag>.md` notes and `SHA256SUMS.txt`.

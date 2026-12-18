@@ -498,7 +498,11 @@ fn mfg_unlocker_auto_resolves_and_requires_streamline() {
     fs::write(&mfg, b"dll").unwrap();
 
     let mut launch = config::LaunchOptions::default();
-    assert!(launch.use_mfg_unlocker);
+    // v0.7.8: off by default. The unlocker DLL loads whenever Streamline is
+    // present, even with frame generation off, and has hard-locked systems
+    // (issue #3938); players opt in explicitly.
+    assert!(!launch.use_mfg_unlocker);
+    launch.use_mfg_unlocker = true;
     assert_eq!(
         resolve_mfg_unlocker(&root, &game, &launch, false).unwrap(),
         None

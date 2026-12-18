@@ -1,6 +1,6 @@
 # VODKA Enhanced
 
-**VODKA Enhanced** is a community build of **[VODKA](https://github.com/skuza-oss/vodka)** by skuza — a high-performance standalone Windows x64 D3D12 Xbox Series compatibility layer and desktop launcher. It adds the **AegisDX Video Budget Broker** and automatic release builds on top of upstream `v0.7.7`. The compatibility layer itself is unchanged.
+**VODKA Enhanced** is a community build of **[VODKA](https://github.com/skuza-oss/vodka)** by skuza — a high-performance standalone Windows x64 D3D12 Xbox Series compatibility layer and desktop launcher. It adds the **AegisDX Video Budget Broker** and automatic release builds on top of upstream `v0.7.7`, and changes two stability defaults from upstream (the DLSS Super Resolution feature stays resident, and the frame generation unlocker is opt-in). Everything else is upstream `v0.7.7`.
 
 **This repository and its release archives contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries.** Supply your own copy of the Xbox Series title. The project is independent of the game's developer and publisher.
 

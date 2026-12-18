@@ -13,12 +13,17 @@ extra limit of `cap_mb` (768 MB by default). Because the base is the live real
 budget, what the game sees **adapts automatically** to real usage — there is
 nothing to configure.
 
-The extra room is not physical VRAM. When the game goes past the real budget,
-Windows quietly moves the excess data to system RAM (the "spill" visible as
-Shared memory on the F9 overlay) instead of rejecting allocations or trimming
-textures. This is what keeps the game allocating smoothly — but system RAM is
-slower than VRAM, so the extra room can show up as micro-stutter. It is
-borrowed room, not free speed.
+The extra room comes in two parts. The GPU physically holds more VRAM than
+the budget line (5920 MB against a ≈5152 MB budget on a 6 GB card), and
+roughly 350-400 MB of that gap is typically still free. When the game goes
+past the real budget, that free VRAM takes the first few hundred megabytes —
+real, fast memory. Only what does not fit there spills into shared system RAM
+(the "spill" visible as Shared memory on the F9 overlay) instead of being
+rejected or trimmed mid-game. The spill keeps the game allocating smoothly —
+but system RAM is slower than VRAM, so the part living there can show up as
+micro-stutter. The budget is not a fixed number: it moves with what the
+driver, DWM and other apps use, and 5920 MB is the hardware limit no setting
+can pass.
 
 ## Limits and what to expect
 
