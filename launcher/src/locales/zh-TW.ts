@@ -1658,10 +1658,8 @@ export default {
   "{0} {1} + {0} FG 2×": "{0} {1}模式 + {0} 2× 影格生成",
   "{0} · {1} video memory": "{0} · {1} 顯示記憶體",
   "AegisDX Video Budget Broker": "AegisDX 顯示記憶體預算代理",
-  "dxgi.dll installed": "dxgi.dll 已安裝",
-  "dxgi.dll missing": "dxgi.dll 缺少",
+  "AegisDX budget adjustment": "AegisDX 預算調整",
   "Mode": "模式",
-  "Write aegisdx.log": "寫入 aegisdx.log",
   "AegisDX budget": "AegisDX 預算",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.": "顯示記憶體預算會依實際佔用（NVIDIA 驅動、DWM、其他應用）自動調整：遊戲看到的預算比真實值多約 9%，額外上限固定為 768 MB。",
 } satisfies Record<string, string>

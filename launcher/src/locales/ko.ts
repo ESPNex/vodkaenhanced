@@ -1634,10 +1634,8 @@ export default {
   "{0} {1} + {0} FG 2×": "{0} {1} + {0} 2× 프레임 생성",
   "{0} · {1} video memory": "{0} · 비디오 메모리 {1}",
   "AegisDX Video Budget Broker": "AegisDX 비디오 예산 브로커",
-  "dxgi.dll installed": "dxgi.dll 설치됨",
-  "dxgi.dll missing": "dxgi.dll 없음",
+  "AegisDX budget adjustment": "AegisDX 예산 조정",
   "Mode": "모드",
-  "Write aegisdx.log": "aegisdx.log 기록",
   "AegisDX budget": "AegisDX 예산",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.": "비디오 메모리 예산은 실제 사용량(NVIDIA 드라이버, DWM, 다른 앱)에 따라 자동으로 조정됩니다. 게임은 실제 예산보다 약 9% 많은 값을 보며, 추가 상한은 768 MB입니다.",
 } satisfies Record<string, string>

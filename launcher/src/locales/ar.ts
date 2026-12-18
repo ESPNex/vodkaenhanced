@@ -1423,10 +1423,8 @@ export default {
   "{0} {1} + {0} FG 2×": "{0} {1} + توليد الإطارات بتقنية {0} 2×",
   "{0} · {1} video memory": "{0} · ذاكرة الفيديو: {1}",
   "AegisDX Video Budget Broker": "AegisDX وسيط ميزانية الفيديو",
-  "dxgi.dll installed": "تم تثبيت dxgi.dll",
-  "dxgi.dll missing": "dxgi.dll مفقود",
+  "AegisDX budget adjustment": "ضبط ميزانية AegisDX",
   "Mode": "الوضع",
-  "Write aegisdx.log": "كتابة aegisdx.log",
   "AegisDX budget": "ميزانية AegisDX",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.": "تتكيّف ميزانية ذاكرة الفيديو تلقائيًا مع ما يُستخدم فعليًا (مشغّل NVIDIA وDWM وتطبيقات أخرى): ترى اللعبة ما يقارب 9% فوق الميزانية الحقيقية، بحد إضافي ثابت يبلغ 768 ميجابايت.",
 } satisfies Record<string, string>

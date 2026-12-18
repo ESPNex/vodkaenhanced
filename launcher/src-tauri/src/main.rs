@@ -16,7 +16,6 @@ mod profiles;
 mod quick_play;
 mod runtimes;
 mod save_import;
-mod aegisdx;
 mod settings;
 mod shortcut;
 mod updater;
@@ -313,16 +312,6 @@ fn edit_profile(
 fn export_profile(state: State<'_, Launcher>, config: Config, path: PathBuf) -> Reply<()> {
     let _settings = settings_write(&state.settings_io)?;
     reply(profiles::export(config, &path))
-}
-
-#[tauri::command]
-fn aegisdx_load(larp_exe: PathBuf) -> Reply<aegisdx::AegisDx> {
-    reply(aegisdx::load(&larp_exe))
-}
-
-#[tauri::command]
-fn aegisdx_save(larp_exe: PathBuf, values: aegisdx::AegisDx) -> Reply<aegisdx::AegisDx> {
-    reply(aegisdx::save(&larp_exe, &values))
 }
 
 #[tauri::command]
@@ -747,8 +736,6 @@ fn main() {
             shortcut::remove_desktop_shortcut,
             edit_profile,
             export_profile,
-            aegisdx_load,
-            aegisdx_save,
             load_settings,
             save_settings,
             load_bindings,

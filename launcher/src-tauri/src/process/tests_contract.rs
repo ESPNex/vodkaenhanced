@@ -62,6 +62,7 @@ fn shared() -> Env {
 fn play() -> Env {
     let mut env = shared();
     env.extend([
+        ("LARP_AEGISDX_MODE", "auto"),
         ("LARP_DS_TRIGGER_STRENGTH", "strong"),
         ("LARP_LAZY_PIPELINES", "0"),
         ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
@@ -217,6 +218,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
     assert!(!root.join(MFG_UI_INI).exists());
 
     expected.extend([
+        ("LARP_AEGISDX_MODE", "auto"),
         ("LARP_ASYNC_COMPUTE", "0"),
         ("LARP_DLSS_PRESET", "K"),
         ("LARP_DSTORAGE_CACHE_GB", "0"),

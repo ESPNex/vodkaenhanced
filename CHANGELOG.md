@@ -1,16 +1,20 @@
 # Changelog
 
-## 0.7.9 - Texture growth no longer refused for copy slabs; binned copy slabs default on
+## 0.7.9 - Texture growth no longer refused for copy slabs; binned copy slabs on; AegisDX built into the runtime
 
-**Community build on v0.7.8.** Two memory-policy defaults around the copy slabs, each with an environment switch to put things back. Targets the v0.7.7 symptom classes "street textures disappear or arrive late while driving despite comfortable VRAM" and "VRAM keeps climbing over long sessions". Full notes: `docs/releases/v0.7.9.md`.
+**Community build on v0.7.8.** Two memory-policy defaults around the copy slabs and the AegisDX Video Budget Broker moved into the runtime (the `dxgi.dll` wrapper is retired). Targets the v0.7.7 symptom classes "street textures disappear or arrive late while driving despite comfortable VRAM" and "VRAM keeps climbing over long sessions". Full notes: `docs/releases/v0.7.9.md`.
 
 ### Memory defaults (changed from upstream v0.7.7)
 - Texture growth is no longer refused because copy slabs grew (`cardmem.rs`): since v0.7.7 the card growth check priced copy-slab growth into the same room textures need, so while driving — when slabs grow steadily — texture placements were refused and fell back to slower paths, showing as late or missing textures while the card still had room. The v0.7.6 rule is restored; `LARP_COPY_SLAB_PRICE=1` restores the v0.7.7 pricing.
 - Binned copy slabs (producer and size, per-bin Bind caps) default on (`ownedslab.rs`, upstream `f6426ea` + `41441a0`): upstream measured the copy-pool peak at 746 MB against 1,194 MB on an 8 GB GPU with this pooling. `LARP_COPY_SLAB_BINS=0` restores the unsegregated pools.
 - Already in v0.7.8: copy-slab reuse (`LARP_COPY_SLAB_REUSE`, on) and freed-slot retirement. `LARP_COPY_SLAB_BUDGET` stays opt-in: refusing slab growth can cost more memory than growing it (the removed slab auto-gate's lesson).
 
+### AegisDX (built into the runtime)
+- The budget adjustment now lives in `vodka.exe` (`host.rs` `video_memory`, `cardmem.rs` `aegis_budget`): the game and the layer see about 3/32 (~9%) more than the real LOCAL budget, hard-capped at 768 MiB (`LARP_AEGISDX_CAP_MB`), following the real budget as the driver, DWM and other apps move it. Usage and the Shared group stay real (the F9 Shared section remains the spill indicator). `LARP_AEGISDX_MODE=off` passes the real budget through; the launcher switch (Settings → Advanced → AegisDX Video Budget Broker) controls the same thing.
+- The `dxgi.dll` proxy, `aegisdx.ini`, the standalone `AegisDX-*-win64.zip` and the `dxgi_chain` coexistence workaround are retired. Menyoo DX12 can use its own `dxgi.dll` directly again.
+
 ### Docs
-- README's AegisDX section now states the two-stage overflow model (real free VRAM above the budget line first, then the WDDM spill to shared RAM) and that the real budget moves with driver, DWM and other apps.
+- README's AegisDX section states the two-stage overflow model (real free VRAM above the budget line first, then the WDDM spill to shared RAM) and that the real budget moves with driver, DWM and other apps.
 
 ## 0.7.8 - AegisDX Video Budget Broker in the launcher, dxgi budget proxy, automatic release builds
 

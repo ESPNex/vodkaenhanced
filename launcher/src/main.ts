@@ -7,7 +7,6 @@ import { setLanguage, t } from './i18n'
 import { type ModChange } from './mods'
 import { firstRunProcessChanged, runFirstRunAction } from './pages/first-run'
 import { editShortcut, setWindowPreference } from './pages/settings-launcher-rows'
-import { setAegisDxField } from './pages/settings/aegisdx-rows'
 import {
   commitCapturedKey,
   domKeyToToken,
@@ -260,8 +259,6 @@ function wireEvents(): void {
         saveTitleSetting(key, target.checked ? 'on' : off)
         refreshSettingsViewPreservingFocus()
       }
-    } else if (target.dataset.aegisdxField && target instanceof HTMLInputElement) {
-      void setAegisDxField(target)
     } else if (target.dataset.setting) {
       saveTitleSetting(target.dataset.setting, target.value)
       refreshSettingsViewPreservingFocus()

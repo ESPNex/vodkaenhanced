@@ -6,15 +6,10 @@ const LANGS = ['ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pl', 'pt-BR', 'ru', 't
 
 const STRINGS = [
   'AegisDX Video Budget Broker',
-  'dxgi.dll installed',
-  'dxgi.dll missing',
-  'Write aegisdx.log',
+  'AegisDX budget adjustment',
   'The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.',
   'AegisDX budget',
 ]
-
-// Loanwords and identical cognates that legitimately match the English key.
-const SAME_AS_ENGLISH = new Set(['Boost', 'Mode'])
 
 function catalog(lang) {
   const source = readFileSync(new URL('../src/locales/' + lang + '.ts', import.meta.url), 'utf8')
@@ -39,18 +34,17 @@ test('AegisDX launcher strings are translated, not copied from English', () => {
   for (const lang of LANGS) {
     const messages = catalog(lang)
     for (const key of STRINGS) {
-      if (SAME_AS_ENGLISH.has(key)) continue
       assert.notEqual(messages[key], key, lang + ' untranslated ' + JSON.stringify(key))
     }
   }
 })
 
 test('AegisDX rows wire every UI string through translation', () => {
-  const rows = readFileSync(new URL('../src/pages/settings/aegisdx-rows.ts', import.meta.url), 'utf8')
-  const rowsTs = readFileSync(new URL('../src/pages/settings/rows.ts', import.meta.url), 'utf8')
+  const rows = readFileSync(new URL('../src/pages/settings/rows.ts', import.meta.url), 'utf8')
+  const controls = readFileSync(new URL('../src/controls.ts', import.meta.url), 'utf8')
   const fit = readFileSync(new URL('../src/vram-fit.ts', import.meta.url), 'utf8')
   for (const key of STRINGS) {
     const needle = "'" + key + "'"
-    assert.ok(rows.includes(needle) || rowsTs.includes(needle) || fit.includes(needle), 'UI never uses ' + JSON.stringify(key))
+    assert.ok(rows.includes(needle) || controls.includes(needle) || fit.includes(needle), 'UI never uses ' + JSON.stringify(key))
   }
 })

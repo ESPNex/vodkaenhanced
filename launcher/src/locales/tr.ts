@@ -1423,10 +1423,8 @@ export default {
   "{0} {1} + {0} FG 2×": "{0} {1} + {0} 2× kare oluşturma",
   "{0} · {1} video memory": "{0} · Ekran kartı belleği: {1}",
   "AegisDX Video Budget Broker": "AegisDX Video Bütçe Aracısı",
-  "dxgi.dll installed": "dxgi.dll kurulu",
-  "dxgi.dll missing": "dxgi.dll eksik",
+  "AegisDX budget adjustment": "AegisDX bütçe ayarı",
   "Mode": "Kip",
-  "Write aegisdx.log": "aegisdx.log yaz",
   "AegisDX budget": "AegisDX bütçesi",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.": "Video bellek bütçesi gerçekten kullanıma göre (NVIDIA sürücüsü, DWM, diğer uygulamalar) otomatik ayarlanır: oyun gerçek bütçeden yaklaşık %9 fazlasını görür, ek sınır en fazla 768 MB'tır.",
 } satisfies Record<string, string>

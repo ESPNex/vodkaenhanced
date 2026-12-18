@@ -371,7 +371,7 @@ $stage = Join-Path $dist ('.release-' + [guid]::NewGuid().ToString('N') + '.part
 $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 
-$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'dxgi.dll', 'aegisdx.ini', 'LICENSE', 'README.md', 'CHANGELOG.md')
+$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CHANGELOG.md')
 $subfolders = @{
     'linux' = '^((setup|run|common)\.sh|README\.md)$'
     'scripts' = '^get-runtimes\.ps1$'
@@ -379,8 +379,6 @@ $subfolders = @{
     'shader-replace' = '^[0-9a-f]{16}\.(compute|pixel|vertex|mesh)\.(dxil|views|interface|cbvs|srvs|tsrvs|tuavs)$'
 }
 $copies = [ordered]@{
-    'dxgi.dll' = 'aegisdx\dxgi.dll'
-    'aegisdx.ini' = 'aegisdx\aegisdx.ini'
     'linux/run.sh' = 'linux\run.sh'
     'linux/setup.sh' = 'linux\setup.sh'
     'linux/common.sh' = 'linux\common.sh'

@@ -1585,10 +1585,8 @@ export default {
   "{0}/{1} runtimes verified": "{0}/{1} ランタイム検証済み",
   "Press F9 in game for the performance overlay.": "ゲーム中に F9 を押すとパフォーマンスオーバーレイを表示します。",
   "AegisDX Video Budget Broker": "AegisDX ビデオバジェットブローカー",
-  "dxgi.dll installed": "dxgi.dll はインストール済み",
-  "dxgi.dll missing": "dxgi.dll が見つかりません",
+  "AegisDX budget adjustment": "AegisDX バジェット調整",
   "Mode": "モード",
-  "Write aegisdx.log": "aegisdx.log を書き出す",
   "AegisDX budget": "AegisDX バジェット",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.": "ビデオメモリのバジェットは実際に使用されている内容（NVIDIA ドライバー、DWM、他のアプリ）に自動的に適応します。ゲームには実際のバジェットより約 9% 多くが表示され、追加分の上限は 768 MB です。",
 } satisfies Record<string, string>

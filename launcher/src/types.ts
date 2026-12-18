@@ -42,6 +42,7 @@ export interface LaunchOptions {
   streamBudget: number | null
   cardBudget: number | null
   keptMipsMb: number | null
+  aegisdx: boolean
   ultimateEdition: boolean
   viceCityPack: boolean
   dlssPreset: string

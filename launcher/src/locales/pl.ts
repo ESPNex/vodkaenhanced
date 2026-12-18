@@ -1423,10 +1423,8 @@ export default {
   "{0} {1} + {0} FG 2×": "{0} {1} + generowanie klatek {0} 2×",
   "{0} · {1} video memory": "{0} · pamięć wideo: {1}",
   "AegisDX Video Budget Broker": "AegisDX Broker Budżetu Wideo",
-  "dxgi.dll installed": "dxgi.dll zainstalowana",
-  "dxgi.dll missing": "dxgi.dll brak",
+  "AegisDX budget adjustment": "Korekta budżetu AegisDX",
   "Mode": "Tryb",
-  "Write aegisdx.log": "Zapisuj aegisdx.log",
   "AegisDX budget": "Budżet AegisDX",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the game sees about 9% more than the real budget, up to a hard extra limit of 768 MB.": "Budżet pamięci wideo automatycznie dopasowuje się do tego, co jest naprawdę używane (sterownik NVIDIA, DWM, inne aplikacje): gra widzi o około 9% więcej niż realny budżet, z twardym dodatkowym limitem 768 MB.",
 } satisfies Record<string, string>

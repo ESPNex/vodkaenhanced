@@ -13,7 +13,6 @@ import { state } from '../../state'
 import { esc } from '../../ui'
 import { renderKeybindsTab } from '../keybinds'
 import { renderLauncherRows } from '../settings-launcher-rows'
-import { renderAegisDxRows } from './aegisdx-rows'
 import { renderDlssRuntimeCallouts, renderUpscalingPreset } from './presets'
 import type { Section } from './sections'
 
@@ -164,7 +163,7 @@ export function renderSection(section: Section, filtering: boolean): string {
       return `${filtering ? '' : `<button type="button" class="btn sm ghost reload-ini" data-action="reload-settings"
           title="${tx('Reload settings.ini from disk')}">${icons.refresh}<span>${tx('Reload INI')}</span></button>`}
         ${group('DLSS and performance', fields(advancedEngineFields))}
-        ${state.config.linux ? '' : group('AegisDX Video Budget Broker', renderAegisDxRows())}
+        ${state.config.linux ? '' : group('AegisDX Video Budget Broker', fields(['aegisdx']))}
         ${group('Overrides & Entitlements', fields(advancedOverrideFields) + renderPathSettingRow('shaderReplace'))}`
     case 'experimental':
       return `<div class="experimental-warning" role="note">

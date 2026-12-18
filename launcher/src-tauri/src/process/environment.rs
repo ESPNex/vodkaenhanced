@@ -98,6 +98,7 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_DS_LIGHTBAR",
     "LARP_MIP_BIAS",
     "LARP_KEPT_MIPS_MB",
+    "LARP_AEGISDX_MODE",
     "LARP_DSTORAGE_CACHE_GB",
 ];
 
@@ -465,6 +466,7 @@ pub(super) fn build(
     if let Some(mb) = launch.kept_mips_mb {
         child.env("LARP_KEPT_MIPS_MB", mb.to_string());
     }
+    child.env("LARP_AEGISDX_MODE", if launch.aegisdx { "auto" } else { "off" });
     if let Some(cap) = launch.dstorage_cache_gb {
         child.env("LARP_DSTORAGE_CACHE_GB", cap.to_string());
     }

@@ -9,46 +9,11 @@ permissions:
   contents: write
 
 jobs:
-  aegisdx:
-    name: AegisDX dxgi proxy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build dxgi.dll (MinGW)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y mingw-w64
-          x86_64-w64-mingw32-gcc -shared -O2 -s -o aegisdx/dxgi.dll aegisdx/dxgi.c
-          x86_64-w64-mingw32-objdump -p aegisdx/dxgi.dll | grep -E '^\[Ordinal/Name Pointer\]|CreateDXGIFactory|dxgi' | head -30
-          test "$(python3 - <<'PY'
-          import struct
-          data = open('aegisdx/dxgi.dll', 'rb').read()
-          assert data[:2] == b'MZ' and struct.unpack_from('<I', data, 0x3c)[0] > 0
-          print('pe-ok')
-          PY
-          )" = "pe-ok"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aegisdx-dll
-          path: aegisdx/dxgi.dll
-
   vodka:
     name: VODKA Windows build
     runs-on: windows-latest
-    continue-on-error: true
-    # AegisDX is bundled into the payload and the zip now: the freshly built
-    # dxgi.dll is downloaded below so the packages never ship a stale proxy.
-    needs: aegisdx
     steps:
       - uses: actions/checkout@v4
-      # dxgi.dll lands in aegisdx/, where build-release.ps1 picks it up for the
-      # payload root and the zip. The downloaded file replaces the committed
-      # one and makes the checkout dirty on purpose - hence -AllowDirty.
-      - name: Download compiled AegisDX proxy
-        uses: actions/download-artifact@v4
-        with:
-          name: aegisdx-dll
-          path: aegisdx
       - name: Install NSIS
         run: choco install nsis -y --no-progress
       - uses: pnpm/action-setup@v4
@@ -64,7 +29,7 @@ jobs:
         run: rustup show
       - name: Build release packages (scripts/build-release.ps1)
         shell: pwsh
-        run: ./scripts/build-release.ps1 -AllowDirty
+        run: ./scripts/build-release.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -74,33 +39,18 @@ jobs:
 
   release:
     name: Publish release
-    needs: [aegisdx, vodka]
-    if: always() && needs.aegisdx.result == 'success' && startsWith(github.ref, 'refs/tags/')
+    needs: vodka
+    if: startsWith(github.ref, 'refs/tags/') && needs.vodka.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Package AegisDX
-        run: |
-          mkdir -p out
-          cp artifacts/aegisdx-dll/dxgi.dll out/
-          cp aegisdx/aegisdx.ini aegisdx/README.md out/
-          cd out
-          zip "../AegisDX-${GITHUB_REF_NAME}-win64.zip" dxgi.dll aegisdx.ini README.md
-      - name: Add AegisDX zip to SHA256SUMS.txt
-        run: |
-          # vodka-win64.zip and VODKA-Setup.exe already contain dxgi.dll and
-          # aegisdx.ini at the package root (bundled by build-release.ps1), so
-          # only the standalone AegisDX zip is hashed here on top of the sums
-          # the Windows build produced ("hash  filename" lines).
-          sha256sum "AegisDX-${GITHUB_REF_NAME}-win64.zip" >> artifacts/vodka-dist/SHA256SUMS.txt
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           name: VODKA ${{ github.ref_name }}
           body_path: docs/releases/${{ github.ref_name }}.md
           files: |
-            AegisDX-${{ github.ref_name }}-win64.zip
             artifacts/vodka-dist/*

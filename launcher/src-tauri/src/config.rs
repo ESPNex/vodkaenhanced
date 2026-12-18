@@ -85,6 +85,10 @@ pub struct LaunchOptions {
     pub stream_budget: Option<u64>,
     pub card_budget: Option<u64>,
     pub kept_mips_mb: Option<u64>,
+    /// AegisDX budget adjustment built into the runtime (default on):
+    /// the game sees about 3/32 more than the real video memory budget,
+    /// hard-capped at 768 MiB of headroom.
+    pub aegisdx: bool,
     pub ultimate_edition: bool,
     pub vice_city_pack: bool,
     pub dlss_preset: String,
@@ -163,6 +167,7 @@ impl Default for LaunchOptions {
             stream_budget: None,
             card_budget: None,
             kept_mips_mb: None,
+            aegisdx: true,
             ultimate_edition: false,
             vice_city_pack: false,
             dlss_preset: DEFAULT.into(),
