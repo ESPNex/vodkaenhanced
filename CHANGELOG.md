@@ -11,6 +11,7 @@
 ### Display and compatibility fixes (rebuild)
 
 - The in-game overlay reports 0.8.2; the VRAM bar scales to the planning budget; pre-0.8.2 configs (`aegisdx` key) keep the budget fit on by default.
+- The "VRAM nearly full" notice counts against the planning budget, not the Windows number, and stops firing at the normal operating point near the target.
 
 ## 0.7.9 - Texture growth no longer refused for copy slabs; binned copy slabs on; the budget fit built into the runtime
 

@@ -229,8 +229,9 @@ fn impaired(s: &AdvisorSample) -> bool {
 }
 
 /// The card's memory full whatever the frame rate: the layer's streaming
-/// past its target, or the card past its budget, which Windows makes up
-/// for by moving the rest into shared GPU memory.
+/// past its target, or the card past the budget the layer plans on (the
+/// planning budget counts the automatic adjustment; past the Windows
+/// number below it, some of the rest may live in shared GPU memory).
 fn vram_spills(s: &AdvisorSample) -> bool {
     s.pressure_level >= VRAM_FULL_LEVEL || s.vram.is_some_and(|v| v.used > v.budget)
 }
@@ -1036,7 +1037,15 @@ fn gather(fps: Option<f32>) -> AdvisorSample {
     AdvisorSample {
         fps,
         gpu_busy: super::perf::gpu_busy(),
-        vram: usage(0),
+        vram: usage(0).map(|u| Usage {
+            // The budget the layer plans on — the system's with the
+            // automatic budget adjustment — so the alert and its "X of Y"
+            // line follow the bar and the target instead of the Windows
+            // number below them. The Windows budget keeps its own HUD line
+            // and its place in the account's over-budget log.
+            budget: crate::cardmem::figures().map(|f| f.budget).unwrap_or(u.budget),
+            ..u
+        }),
         shared: usage(1),
         pressure_level: crate::cardmem::pressure_level(),
         commit_left: crate::host::available_commit_headroom(),
