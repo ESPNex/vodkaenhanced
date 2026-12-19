@@ -8,6 +8,10 @@
 - **Texture growth is no longer refused for copy slabs** (`LARP_COPY_SLAB_PRICE`, default off = the v0.7.6 rule; `=1` restores the v0.7.7 pricing).
 - **Binned copy slabs on by default** (`LARP_COPY_SLAB_BINS=0` restores the unsegregated pools).
 - **Automatic budget fit** (on by default): the layer's planning budget is the system's plus about 3/32 (9%), hard-capped at 768 MiB (`LARP_BUDGET_FIT_CAP_MB`); usage and the Shared group stay real. `LARP_BUDGET_FIT=off` (or `=0`) passes through.
+### Display and compatibility fixes (rebuild)
+
+- The in-game overlay reports 0.8.2; the VRAM bar scales to the planning budget; pre-0.8.2 configs (`aegisdx` key) keep the budget fit on by default.
+
 ## 0.7.9 - Texture growth no longer refused for copy slabs; binned copy slabs on; the budget fit built into the runtime
 
 **Community build on v0.7.8.** Two memory-policy defaults around the copy slabs and the automatic video budget moved into the runtime (the `dxgi.dll` wrapper is retired). Targets the v0.7.7 symptom classes "street textures disappear or arrive late while driving despite comfortable VRAM" and "VRAM keeps climbing over long sessions". Full notes: `docs/releases/v0.7.9.md`.
