@@ -46,7 +46,7 @@ function outputCost(output: string): number {
 /** Effective budget-fit override for the fit meter. */
 export type FitOverride = { auto?: boolean }
 
-function measure(hw: Hardware | undefined, launch: LaunchOptions, values: Values, linux: boolean, fit?: FitOverride): ConfigFit {
+function measure(hw: Hardware | undefined, launch: LaunchOptions, values: Values, linux: boolean, override?: FitOverride): ConfigFit {
   const arch = hw?.arch ?? 'unknown'
   const x = launch.console === 'series-x'
   const output = outputSize(launch.console, launch.resolution)
@@ -80,9 +80,9 @@ function measure(hw: Hardware | undefined, launch: LaunchOptions, values: Values
 
   const total = Math.round((hw?.vramBytes ?? 0) * 100 / 2 ** 30)
   let budget = Math.round(total * 88 / 100)
-  // The budget fit: about 3/32 (~9%) more than the real budget
-  // the game reads, hard-capped at 768 MB of extra headroom (0.75 GB).
-  if (fit?.auto) budget += Math.min(75, Math.round(budget * 3 / 32))
+  // The budget fit: about 3/32 (~9%) more than the real budget the
+  // layer plans on, hard-capped at 768 MB of extra headroom (0.75 GB).
+  if (override?.auto) budget += Math.min(75, Math.round(budget * 3 / 32))
   const over = budget > 0 && estimate >= budget
   const tight = budget > 0 && estimate + tightMargin >= budget
   const flagged_controls: string[] = []
@@ -111,10 +111,10 @@ function measure(hw: Hardware | undefined, launch: LaunchOptions, values: Values
   }
 }
 
-export function evaluateConfigFit(hw: Hardware | undefined, config: Config, settings: Values, fit?: FitOverride): ConfigFit {
+export function evaluateConfigFit(hw: Hardware | undefined, config: Config, settings: Values, override?: FitOverride): ConfigFit {
   const launch = { ...config.launch }
   const values: Values = { ...settings, ...config.linux?.pins }
-  const fit = measure(hw, launch, values, !!config.linux, fit)
+  const fit = measure(hw, launch, values, !!config.linux, override)
   let current = fit
   for (const [key, value] of trims) {
     if (current.verdict === 'fits') break
@@ -124,7 +124,7 @@ export function evaluateConfigFit(hw: Hardware | undefined, config: Config, sett
     if (isLaunchTrim(key)) launch[key] = value
     else values[key] = value
     fit.trim_actions.push({ key, value })
-    current = measure(hw, launch, values, !!config.linux, fit)
+    current = measure(hw, launch, values, !!config.linux, override)
   }
   // Play shows the first reason. Keep the numeric warning in the Settings meter.
   // Allow for nominal 8 GB cards reporting slightly less dedicated memory.
@@ -150,10 +150,10 @@ export function trimEdits(config: Config, settings: Values, actions: TrimAction[
   return { apply, undo }
 }
 
-export function fitSignature(hw: Hardware | undefined, config: Config, values: Values, fit?: FitOverride): string {
+export function fitSignature(hw: Hardware | undefined, config: Config, values: Values, override?: FitOverride): string {
   const { console, resolution, dlssPreset, dlssInt8 } = config.launch
   const keys = ['upscaler', 'upscaler_mode', 'frame_generator', 'frame_generation', 'ray_reconstruction', 'neural_rendering', 'frame_warp']
   const effective: Values = { ...values, ...config.linux?.pins }
   return JSON.stringify([hw?.arch, hw?.vendorId, hw?.vramBytes, console, resolution, dlssPreset, dlssInt8,
-    ...keys.map(key => effective[key] ?? 'default'), fit?.auto ?? null])
+    ...keys.map(key => effective[key] ?? 'default'), override?.auto ?? null])
 }

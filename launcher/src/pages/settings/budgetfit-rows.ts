@@ -8,6 +8,6 @@ import { state } from '../../state'
  * on. Mirrors launcher/src-tauri/src/config.rs (`budget_fit`).
  */
 export function fitOverride(): FitOverride | undefined {
-  if (state.config.linux || !state.config.launch.fit) return undefined
+  if (state.config.linux || !state.config.launch.budgetFit) return undefined
   return { auto: true }
 }
