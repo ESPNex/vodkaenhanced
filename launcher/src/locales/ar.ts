@@ -1427,4 +1427,6 @@ export default {
   "Mode": "الوضع",
   "Fitted budget": "الميزانية المعدلة",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the layer plans about 9% more than the real budget, up to a hard extra limit of 768 MB.": "تتكيّف ميزانية ذاكرة الفيديو تلقائيًا مع ما هو مستخدم فعلًا (مشغّل NVIDIA وDWM والتطبيقات الأخرى): تخطّط الطبقة ما يقارب 9% فوق الميزانية الحقيقية، بحد إضافي صارم يبلغ 768 ميغابايت.",
+  "Nis": "NIS",
+  "Sharpening filter": "فلتر الحدة",
 } satisfies Record<string, string>

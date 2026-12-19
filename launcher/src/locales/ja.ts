@@ -1589,4 +1589,6 @@ export default {
   "Mode": "モード",
 "Fitted budget": "調整済みバジェット",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the layer plans about 9% more than the real budget, up to a hard extra limit of 768 MB.": "ビデオメモリのバジェットは、実際に使用されている内容（NVIDIAドライバー、DWM、その他のアプリ）に自動的に適応します：レイヤーは実際のバジェットより約9%多く計画し、追加の厳格な上限は768 MBです。",
+  "Nis": "NIS",
+  "Sharpening filter": "シャープニングフィルター",
 } satisfies Record<string, string>

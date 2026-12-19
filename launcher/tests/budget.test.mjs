@@ -214,7 +214,7 @@ test('6 GB stays over after Trim, explains the minimum in both views and keeps U
   const app = fixture()
   app.hardware = { ...ampere, vramBytes: 6 * 2 ** 30 }
   app.config = config()
-  app.values = { texture_detail: '2 levels down' }
+  app.values = {}
   assert.match(app.renderFitHint(), /trim-fit/)
   assert.ok(!app.renderFitHint().includes(minimumVramAdvice))
   app.handleFitAction('trim-fit')
@@ -229,7 +229,7 @@ test('6 GB stays over after Trim, explains the minimum in both views and keeps U
   assert.doesNotMatch(app.renderFitHint(), /trim-fit/)
   assert.match(app.renderFitHint(), /undo-fit/)
   app.handleFitAction('undo-fit')
-  assert.deepEqual(app.values, { texture_detail: '2 levels down' })
+  assert.deepEqual(app.values, {})
   assert.match(app.renderFitHint(), /trim-fit/)
 
   app.values.upscaler_mode = 'performance'

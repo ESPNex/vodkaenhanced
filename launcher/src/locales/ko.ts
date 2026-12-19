@@ -1638,4 +1638,6 @@ export default {
   "Mode": "모드",
 "Fitted budget": "조정된 예산",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the layer plans about 9% more than the real budget, up to a hard extra limit of 768 MB.": "비디오 메모리 예산은 실제 사용 상황(NVIDIA 드라이버, DWM, 기타 앱)에 맞춰 자동으로 조절됩니다: 레이어가 실제 예산보다 약 9% 더 계획하며, 추가 단단한 한도는 768 MB입니다.",
+  "Nis": "NIS",
+  "Sharpening filter": "선명화 필터",
 } satisfies Record<string, string>

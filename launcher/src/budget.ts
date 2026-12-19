@@ -83,12 +83,19 @@ function measure(hw: Hardware | undefined, launch: LaunchOptions, values: Values
   // The budget fit: about 3/32 (~9%) more than the real budget the
   // layer plans on, hard-capped at 768 MB of extra headroom (0.75 GB).
   if (override?.auto) budget += Math.min(75, Math.round(budget * 3 / 32))
+  // Texture detail saves memory. Mirror the in-game estimate
+  // (crates/larp-gpu/src/vram.rs): "1 level down" 150 MiB, "2 levels down"
+  // 250 MiB, 320/560 MiB at or above the 10 GiB tier split.
+  const tier = Math.round(total * 88 / 100) >= 1000 ? 1 : 0
+  add('texture_detail', 'Texture detail',
+    values.texture_detail === '1 level down' ? -[15, 31][tier]
+      : values.texture_detail === '2 levels down' ? -[24, 55][tier] : 0, 'base')
   const over = budget > 0 && estimate >= budget
   const tight = budget > 0 && estimate + tightMargin >= budget
   const flagged_controls: string[] = []
   const reasons: Reason[] = []
   if (tight) {
-    flagged_controls.push(...segments.map(s => s.id).filter(id => id !== 'console' || x))
+      flagged_controls.push(...segments.map(s => s.id).filter(id => (id !== 'console' || x) && id !== 'texture_detail'))
     reasons.push({
       key: over ? 'Estimated VRAM use meets or exceeds the usable budget of {0} GB.' : 'At most {0} GB of VRAM headroom.',
       params: [String((over ? budget : tightMargin) / 100)],

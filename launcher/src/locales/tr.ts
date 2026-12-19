@@ -1427,4 +1427,6 @@ export default {
   "Mode": "Kip",
 "Fitted budget": "Ayarlanmış bütçe",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the layer plans about 9% more than the real budget, up to a hard extra limit of 768 MB.": "Video belleği bütçesi, gerçekten kullanılanda otomatik olarak ayarlanır (NVIDIA sürücüsü, DWM, diğer uygulamalar): katman, gerçek bütçeden yaklaşık %9 fazlasını planlar; ek sert sınır 768 MB.",
+  "Nis": "NIS",
+  "Sharpening filter": "Keskinleştirme filtresi",
 } satisfies Record<string, string>

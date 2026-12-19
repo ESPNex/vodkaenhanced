@@ -1427,4 +1427,6 @@ export default {
   "Mode": "Modalità",
   "Fitted budget": "Budget calcolato",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the layer plans about 9% more than the real budget, up to a hard extra limit of 768 MB.": "Il budget di memoria video si adatta automaticamente a ciò che è realmente in uso (driver NVIDIA, DWM, altre app): il layer pianifica circa il 9% in più rispetto al budget reale, con un limite extra rigido di 768 MB.",
+  "Nis": "NIS",
+  "Sharpening filter": "Filtro di nitidezza",
 } satisfies Record<string, string>

@@ -166,6 +166,24 @@ fn measure(hw: &Hardware, config: &Config, values: &Values) -> ConfigFit {
 
     let total = (hw.vram_bytes.unwrap_or_default() as f64 * 100.0 / 1_073_741_824.0).round() as u64;
     let budget = (total * 88 + 50) / 100;
+    // Texture detail saves memory. Mirror the in-game estimate
+    // (crates/larp-gpu/src/vram.rs): "1 level down" 150 MiB, "2 levels down"
+    // 250 MiB, 320/560 MiB at or above the 10 GiB tier split.
+    let tier = usize::from(budget >= 1000);
+    let texture = match value("texture_detail") {
+        "1 level down" => [15u64, 31][tier],
+        "2 levels down" => [24, 55][tier],
+        _ => 0,
+    };
+    if texture > 0 {
+        estimate -= texture;
+        segments.push(Segment {
+            id: "texture_detail",
+            label_key: "Texture detail",
+            gb: -gb(texture),
+            kind: "base",
+        });
+    }
     let over = budget > 0 && estimate >= budget;
     let tight = budget > 0 && estimate + TIGHT_MARGIN >= budget;
     let mut flagged_controls = Vec::new();
@@ -175,7 +193,7 @@ fn measure(hw: &Hardware, config: &Config, values: &Values) -> ConfigFit {
             segments
                 .iter()
                 .map(|s| s.id)
-                .filter(|&id| id != "console" || x),
+                .filter(|&id| (id != "console" || x) && id != "texture_detail"),
         );
         reasons.push(Reason {
             key: if over {
@@ -358,7 +376,7 @@ mod tests {
         #[cfg(target_os = "linux")]
         config.linux.pins.clear();
         let hw = adapter("GeForce RTX 2060", 6.0);
-        let mut values = Values::from([("texture_detail".into(), "2 levels down".into())]);
+        let mut values = Values::new();
         let before = evaluate_config_fit(&hw, &config, &values);
         assert_eq!(before.verdict, "over");
         assert_eq!(before.trim_actions.len(), 1);

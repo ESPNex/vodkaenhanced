@@ -1622,4 +1622,6 @@ export default {
   "Mode": "模式",
 "Fitted budget": "调整后预算",
   "The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the layer plans about 9% more than the real budget, up to a hard extra limit of 768 MB.": "视频内存预算会自动适应实际使用情况（NVIDIA 驱动、DWM、其他应用）：图层比真实预算多计划约 9%，额外硬上限为 768 MB。",
+  "Nis": "NIS",
+  "Sharpening filter": "锐化滤镜",
 } satisfies Record<string, string>
