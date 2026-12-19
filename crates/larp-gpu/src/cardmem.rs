@@ -1112,6 +1112,15 @@ mod tests {
     }
 
     #[test]
+    fn effective_budget_applies_the_fit() {
+        // The wiring, not just the arithmetic (review note 3): reverting
+        // `effective_budget` to `capped_budget(system, asked)` fails here.
+        // Assumes the default (fit on: `LARP_BUDGET_FIT` unset in tests).
+        let mib = 1 << 20;
+        assert_eq!(super::effective_budget(5152 * mib), 5635 * mib);
+    }
+
+    #[test]
     fn fit_off_takes_zero_or_off() {
         assert!(super::fit_off_value("0"));
         assert!(super::fit_off_value("off"));
