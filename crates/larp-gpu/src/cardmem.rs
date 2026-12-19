@@ -230,7 +230,7 @@ fn capped_budget(system: u64, asked: u64) -> u64 {
 /// Sample after a large allocation without resetting this frame's placement accounting.
 pub(crate) fn fresh_figures() -> Option<Figures> {
     crate::host::host().and_then(|h| h.video_memory()).map(|[system, used, ..]| Figures {
-        budget: effective_budget(system),
+        budget: effective_budget(aegis_budget(system)),
         system,
         used,
     })
@@ -240,6 +240,70 @@ pub(crate) fn fresh_figures() -> Option<Figures> {
 /// system reports no figures.
 pub(crate) fn figures() -> Option<Figures> {
     look().figures
+}
+
+/// The AegisDX budget adjustment (VODKA Enhanced): the layer's planning
+/// budget is the system's plus about 3/32 (the same `>> 4 + >> 5` the
+/// standalone dxgi proxy computed), hard-capped at `LARP_AEGISDX_CAP_MB`
+/// (default 768 MiB). `LARP_AEGISDX_MODE=off` (or `=0`) passes the
+/// system's budget through unchanged. Only the planning budget is
+/// adjusted: usage and the NON_LOCAL group stay real, and the
+/// classifications below keep judging by the system's number, so a tight
+/// card stays tight. Memory past the real budget is demoted by WDDM into
+/// system RAM (the spill).
+pub(crate) fn aegis_budget(real: u64) -> u64 {
+    let adjusted = aegis_budget_with(real, aegis_off(), aegis_cap());
+    static CALLS: AtomicU64 = AtomicU64::new(0);
+    if adjusted != real && CALLS.fetch_add(1, Relaxed) < 3 {
+        tracing::info!(
+            "AegisDX budget: system={} MB -> planning={} MB (+{} MB, cap={} MB)",
+            real >> 20,
+            adjusted >> 20,
+            (adjusted - real) >> 20,
+            aegis_cap() >> 20
+        );
+    }
+    adjusted
+}
+
+/// [`aegis_budget`]'s arithmetic: `real` plus 3/32, at most `cap` extra,
+/// never for a budget of 1 MiB or less.
+fn aegis_budget_with(real: u64, off: bool, cap: u64) -> u64 {
+    if off || real <= (1 << 20) {
+        return real;
+    }
+    let extra = ((real >> 4) + (real >> 5)).min(cap);
+    real.saturating_add(extra)
+}
+
+/// `LARP_AEGISDX_MODE=off` (or `=0`): pass the system's budget through
+/// unchanged. Unset or any other value selects auto.
+fn aegis_off() -> bool {
+    static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *OFF.get_or_init(|| {
+        let off = std::env::var("LARP_AEGISDX_MODE").is_ok_and(|v| aegis_off_value(&v));
+        tracing::info!(off, "perf: AegisDX budget adjustment (LARP_AEGISDX_MODE)");
+        off
+    })
+}
+
+/// [`aegis_off`]'s spellings: `off` in any case, or `0`.
+fn aegis_off_value(v: &str) -> bool {
+    let v = v.trim();
+    v.eq_ignore_ascii_case("off") || v == "0"
+}
+
+/// `LARP_AEGISDX_CAP_MB=<n>`: the hard limit on the automatic headroom,
+/// in MiB. Default 768.
+fn aegis_cap() -> u64 {
+    static CAP: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *CAP.get_or_init(|| {
+        std::env::var("LARP_AEGISDX_CAP_MB")
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .map(|mib| mib.saturating_mul(1 << 20))
+            .unwrap_or(768 << 20)
+    })
 }
 
 /// The texture detail the player asked for (`larp_game` `settings.rs`
@@ -745,7 +809,7 @@ impl Look {
     fn demote_due(&self, pending: u64, force: bool) -> bool {
         let Some(f) = pressure_figures(self.figures) else { return false };
         let sustained = self.over_since.is_some_and(|first| self.frame.saturating_sub(first) >= 2);
-        (force || f.budget < SHARE_UNDER)
+        (force || f.system < SHARE_UNDER)
             && (f.used >= f.budget || sustained)
             && f.used.saturating_sub(pending) > f.target().saturating_sub(128 << 20)
     }
@@ -861,7 +925,7 @@ pub(crate) fn tight_budget() -> bool {
 fn cached_tight_budget(cache: &OnceLock<bool>, sample: impl FnOnce() -> Option<Figures>) -> bool {
     match cache.get() {
         Some(&tight) => tight,
-        None => pressure_figures(sample()).is_some_and(|f| *cache.get_or_init(|| f.budget < SHARE_UNDER)),
+        None => pressure_figures(sample()).is_some_and(|f| *cache.get_or_init(|| f.system < SHARE_UNDER)),
     }
 }
 
@@ -955,6 +1019,27 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn aegis_budget_adds_three_thirty_seconds_capped() {
+        const MIB: u64 = 1 << 20;
+        // 5152 MiB * 3/32 = 483 MiB, under the 768 MiB cap.
+        assert_eq!(super::aegis_budget_with(5152 * MIB, false, 768 * MIB), 5152 * MIB + 483 * MIB);
+        // 12288 MiB * 3/32 = 1152 MiB, capped at 768.
+        assert_eq!(super::aegis_budget_with(12288 * MIB, false, 768 * MIB), 12288 * MIB + 768 * MIB);
+        assert_eq!(super::aegis_budget_with(5152 * MIB, true, 768 * MIB), 5152 * MIB);
+        assert_eq!(super::aegis_budget_with(MIB, false, 768 * MIB), MIB);
+        assert_eq!(super::aegis_budget_with(0, false, 768 * MIB), 0);
+    }
+
+    #[test]
+    fn aegis_off_takes_zero_or_off() {
+        assert!(super::aegis_off_value("0"));
+        assert!(super::aegis_off_value("off"));
+        assert!(super::aegis_off_value(" OFF "));
+        assert!(!super::aegis_off_value("auto"));
+        assert!(!super::aegis_off_value("1"));
+    }
 
     #[test]
     fn copy_slab_pricing_is_off_by_default() {
@@ -1112,7 +1197,8 @@ mod tests {
         assert!(!l.demote_due(0, true));
         l.record(8, Some(Figures { used: f.budget, ..f }));
         assert!(l.demote_due(0, false));
-        l.record(9, Some(Figures { used: SHARE_UNDER, budget: SHARE_UNDER, ..f }));
+        // the SHARE_UNDER classification reads the system budget, not the planning one.
+        l.record(9, Some(Figures { used: SHARE_UNDER, budget: SHARE_UNDER, system: SHARE_UNDER, ..f }));
         assert!(!l.demote_due(0, false));
         assert!(l.demote_due(0, true));
         l.record(10, Some(Figures { budget: 0, ..f }));
