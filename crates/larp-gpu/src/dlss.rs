@@ -1596,11 +1596,21 @@ fn sr_override(value: &str) -> Option<bool> {
     }
 }
 
-/// LARP_DLSS_KEEP_SR: 1/true/on/yes keeps SR resident, 0/false/off/no
-/// releases it on the first RR success. Unset or unrecognized selects auto.
+/// LARP_DLSS_KEEP_SR: unset (the default) keeps SR resident like v0.6.3.
+/// `auto` releases it under steady Ray Reconstruction on tight cards;
+/// 1/true/on/yes keeps it resident, 0/false/off/no releases it on the first
+/// RR success. Unrecognized values select auto.
 fn keep_sr_with_rr() -> Option<bool> {
     static KEEP: OnceLock<Option<bool>> = OnceLock::new();
-    *KEEP.get_or_init(|| std::env::var("LARP_DLSS_KEEP_SR").ok().and_then(|s| sr_override(&s)))
+    *KEEP.get_or_init(|| match std::env::var("LARP_DLSS_KEEP_SR") {
+        // VODKA Enhanced: unset keeps SR resident (the v0.6.3 behaviour). The
+        // auto-release under Ray Reconstruction froze 6 GB cards when the
+        // feature had to be re-created on a fallback (issue reports, and a
+        // 0.6.4 backport test on an RTX 4050 Laptop). `auto` selects the
+        // smart release, `0` releases on the first RR success.
+        Err(_) => Some(true),
+        Ok(s) => sr_override(&s),
+    })
 }
 
 // A context can be replaced during a settings change. Keep backoff for
