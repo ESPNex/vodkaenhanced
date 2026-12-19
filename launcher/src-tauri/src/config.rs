@@ -87,7 +87,8 @@ pub struct LaunchOptions {
     pub kept_mips_mb: Option<u64>,
     /// Automatic budget adjustment built into the runtime (default on):
     /// the layer plans about 3/32 more than the real video memory budget,
-    /// hard-capped at 768 MiB of headroom.
+    /// hard-capped at 768 MiB of headroom. `aegisdx` is the pre-0.8.2 key.
+    #[serde(alias = "aegisdx")]
     pub budget_fit: bool,
     pub ultimate_edition: bool,
     pub vice_city_pack: bool,

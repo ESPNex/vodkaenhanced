@@ -8,6 +8,8 @@ import { state } from '../../state'
  * on. Mirrors launcher/src-tauri/src/config.rs (`budget_fit`).
  */
 export function fitOverride(): FitOverride | undefined {
-  if (state.config.linux || !state.config.launch.budgetFit) return undefined
+  // Only an explicit false turns the meter's fit headroom off; a missing
+  // value is the default-on (carried-over pre-0.8.2 configs, profiles).
+  if (state.config.linux || state.config.launch.budgetFit === false) return undefined
   return { auto: true }
 }
