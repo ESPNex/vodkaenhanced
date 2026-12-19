@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vodka:
+    name: VODKA Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install launcher dependencies
+        working-directory: launcher
+        run: pnpm install --frozen-lockfile
+      - name: Install Rust toolchain (rust-toolchain.toml)
+        run: rustup show
+      - name: Build release packages (scripts/build-release.ps1)
+        shell: pwsh
+        run: ./scripts/build-release.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vodka-dist
+          path: dist/
+          if-no-files-found: ignore
+
+  release:
+    name: Publish release
+    needs: vodka
+    if: startsWith(github.ref, 'refs/tags/') && needs.vodka.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: VODKA ${{ github.ref_name }}
+          body_path: docs/releases/${{ github.ref_name }}.md
+          files: |
+            artifacts/vodka-dist/*

@@ -285,7 +285,7 @@ fn report(
                 active.push(format!("dlss_int8={}", opt.dlss_int8));
             }
             let memory = format!(
-                "est. {:.1} / {:.1} GB usable on {:.1} GB",
+                "est. {} / {} GB usable on {} GB",
                 fit.estimated_gb, fit.budget_gb, fit.total_vram_gb
             );
             let _ = writeln!(

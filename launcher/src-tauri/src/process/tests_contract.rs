@@ -62,6 +62,7 @@ fn shared() -> Env {
 fn play() -> Env {
     let mut env = shared();
     env.extend([
+        ("LARP_BUDGET_FIT", "auto"),
         ("LARP_DS_TRIGGER_STRENGTH", "strong"),
         ("LARP_LAZY_PIPELINES", "0"),
         ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
@@ -186,14 +187,6 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
     // Beside the runner wins over the same marker under game/bin.
     fs::create_dir(root.join("dlss")).unwrap();
     fs::write(root.join("dlss/nvngx_dlss.dll"), "").unwrap();
-    settings::save(
-        &config.paths.data_dir,
-        &Values::from([
-            ("frame_generator".into(), "dlss".into()),
-            ("frame_generation".into(), "2x".into()),
-        ]),
-    )
-    .unwrap();
 
     let mut expected = shared();
     expected.extend([
@@ -203,7 +196,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ("LARP_DS_SDL", "1"),
         ("LARP_DUALSENSE", "auto"),
         ("LARP_FSR_PATH", "@/game $ 雪/bin/fsr"),
-        ("LARP_DLSS_INT8_FG", "1"),
+        ("LARP_MFG_UNLOCKER", "@/game $ 雪/bin/mfg/MFGUnlocker.dll"),
         ("LARP_MIP_BIAS", "-0.5"),
         ("LARP_NO_MODS", "1"),
         ("LARP_RESOLUTION", "2560x1440"),
@@ -217,8 +210,6 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         &[
             "prepare-shaders",
             "@/game $ 雪",
-            "--console",
-            "series-x",
             "--prepare-mode",
             "balanced",
         ],
@@ -227,6 +218,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
     assert!(!root.join(MFG_UI_INI).exists());
 
     expected.extend([
+        ("LARP_BUDGET_FIT", "auto"),
         ("LARP_ASYNC_COMPUTE", "0"),
         ("LARP_DLSS_PRESET", "K"),
         ("LARP_DSTORAGE_CACHE_GB", "0"),
@@ -265,7 +257,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ],
         expected,
     );
-    assert!(!root.join(MFG_UI_INI).exists());
+    assert!(root.join(MFG_UI_INI).is_file());
 }
 
 #[test]
@@ -277,29 +269,16 @@ fn prepare_and_legacy_translate_argv_and_environment() {
         (
             "full",
             false,
-            &[
-                "prepare-shaders",
-                "@/game $ 雪",
-                "--console",
-                "series-s",
-                "--pipelines",
-            ][..],
+            &["prepare-shaders", "@/game $ 雪", "--pipelines"][..],
             basic(),
         ),
-        (
-            "fast",
-            false,
-            &["prepare-shaders", "@/game $ 雪", "--console", "series-s"],
-            basic(),
-        ),
+        ("fast", false, &["prepare-shaders", "@/game $ 雪"], basic()),
         (
             "balanced",
             false,
             &[
                 "prepare-shaders",
                 "@/game $ 雪",
-                "--console",
-                "series-s",
                 "--prepare-mode",
                 "balanced",
             ],
@@ -331,8 +310,6 @@ fn prepare_and_legacy_translate_argv_and_environment() {
         &[
             "prepare-shaders",
             "@/game $ 雪",
-            "--console",
-            "series-s",
             "--prepare-mode",
             "balanced",
         ],
@@ -372,29 +349,17 @@ fn only_an_unsupported_failed_preparation_can_fall_back_and_never_balanced() {
     use std::os::windows::process::ExitStatusExt;
 
     let runner = Runner::default();
-    let decide = |kind, mode, code, line: &str| {
-        let mut diagnostics = Diagnostics::default();
-        diagnostics.observe(kind, &Line { source: "stderr", text: String::from(line) }, line);
+    let decide = |kind, mode, code, line| {
         let report = RunReport {
             exit: ExitStatus::from_raw(code),
             pid: 0,
             started: 0,
             unknown_prepare: unsupported_preparation(line),
             compatibility_mode: false,
-            diagnostics,
+            diagnostics: Diagnostics::default(),
         };
         runner.should_translate(kind, &report, mode)
     };
-    let console = "error: unexpected argument '--console' found";
-    for mode in ["fast", "balanced", "full"] {
-        let message = decide(Kind::Shaders, mode, 2, console).unwrap_err().to_string();
-        assert!(message.contains("older release") && message.contains("bundled vodka.exe"));
-        assert!(message.contains("Settings → Launcher → Folders → VODKA core"));
-        assert!(decide(Kind::Shaders, mode, 2, &format!("prepare-shaders: {console}")).is_err());
-    }
-    assert!(!decide(Kind::Play, "fast", 2, console).unwrap());
-    assert!(!decide(Kind::Shaders, "fast", 0, console).unwrap());
-    assert!(!decide(Kind::Shaders, "fast", 2, "unexpected argument '--console-mode'").unwrap());
     let unknown = "error: unrecognized subcommand 'prepare-shaders'";
     for mode in ["fast", "full"] {
         assert!(decide(Kind::Shaders, mode, 1, unknown).unwrap());
@@ -496,7 +461,7 @@ fn explicit_profile_and_play_probe_have_different_guards_and_environments() {
 const MANAGED: &str = "
     LOG GAME_DIR CACHE_DIR SHADER_REPLACE DATA_DIR DLSS_PATH FSR_PATH XESS_PATH
     STREAMLINE_DIR MNK_BINDINGS OVERLAY_THEME XESS_FG MFG_UNLOCKER DLSS_PRESET
-    DLSS_INT8 DLSS_INT8_DIR DLSS_INT8_FG OWNED RT SUBRENDER_WORKERS LAZY_PIPELINES PERF_OVERLAY
+    DLSS_INT8 DLSS_INT8_DIR OWNED RT SUBRENDER_WORKERS LAZY_PIPELINES PERF_OVERLAY
     HIDE_PIPELINE_BANNER GAME_LANGUAGE ULTRAWIDE MODS_DIR NO_TEARING VSYNC ASYNC_COMPUTE
     WEATHER_FIX RAIN_FIX DS_TRIGGERS DS_HAPTICS DS_TRIGGER_STRENGTH DS_LIGHTBAR MIP_BIAS
     KEPT_MIPS_MB DSTORAGE_CACHE_GB RESOLUTION DISPLAY_MODE HDR HDR_PAPER_WHITE FRAME_RATE UPSCALER

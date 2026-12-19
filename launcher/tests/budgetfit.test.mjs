@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+
+const LANGS = ['ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pl', 'pt-BR', 'ru', 'tr', 'zh-CN', 'zh-TW']
+
+const STRINGS = [
+  'Automatic video budget',
+  'Automatic budget adjustment',
+  'The video memory budget adapts automatically to what is really in use (NVIDIA driver, DWM, other apps): the layer plans about 9% more than the real budget, up to a hard extra limit of 768 MB.',
+  'Fitted budget',
+]
+
+function catalog(lang) {
+  const source = readFileSync(new URL('../src/locales/' + lang + '.ts', import.meta.url), 'utf8')
+  const start = source.indexOf('export default {')
+  const end = source.lastIndexOf('} satisfies')
+  assert.ok(start >= 0 && end > start, lang + ': catalog shape')
+  const body = source.slice(start + 'export default '.length, end + 1)
+  return new Function('return (' + body + ')')()
+}
+
+test('the launcher strings exist in every supported locale', () => {
+  for (const lang of LANGS) {
+    const messages = catalog(lang)
+    for (const key of STRINGS) {
+      assert.equal(typeof messages[key], 'string', lang + ' missing ' + JSON.stringify(key))
+      assert.ok(messages[key].trim(), lang + ' empty ' + JSON.stringify(key))
+    }
+  }
+})
+
+test('the launcher strings are translated, not copied from English', () => {
+  for (const lang of LANGS) {
+    const messages = catalog(lang)
+    for (const key of STRINGS) {
+      assert.notEqual(messages[key], key, lang + ' untranslated ' + JSON.stringify(key))
+    }
+  }
+})
+
+test('the rows wire every UI string through translation', () => {
+  const rows = readFileSync(new URL('../src/pages/settings/rows.ts', import.meta.url), 'utf8')
+  const controls = readFileSync(new URL('../src/controls.ts', import.meta.url), 'utf8')
+  const fit = readFileSync(new URL('../src/vram-fit.ts', import.meta.url), 'utf8')
+  for (const key of STRINGS) {
+    const needle = "'" + key + "'"
+    assert.ok(rows.includes(needle) || controls.includes(needle) || fit.includes(needle), 'UI never uses ' + JSON.stringify(key))
+  }
+})

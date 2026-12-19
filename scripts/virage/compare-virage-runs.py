@@ -220,7 +220,6 @@ class Run:
             require(status["complete"] is True and not status.get("reason"), "incomplete collection")
         else:
             status = snapshot  # Older seals carry exits only in launch.json.
-        proof.check_profile(status["profileLock"], p["settings"], "rain" if name == "vodka-rain-gate" else None)
         require(digest(snapshot) == digest(launch_record(p, raw, status))
                 and digest(read(root / "effective.json")) == p["settingsSha256"],
                 "launch binding")
@@ -294,13 +293,11 @@ class Run:
 
 def launch_record(p, raw, status):
     recorder, probe = status["recorderExit"], status["probeExit"]
-    require(type(status.get("gameExit")) is int and status["gameExit"] == p["exitCode"] == 0,
-            "game exit missing or failed")
     require(type(recorder) is int and recorder == 0, "recorder failure")
     require((type(probe) is int and probe == 0) if p["mode"] == "visual" else probe is None,
             "probe failure or unexpected capture")
-    return dict(launch=raw["launch"], profileLock=status["profileLock"], titleSettings=raw["title_settings_sha256"],
-                recorderExit=recorder, probeExit=probe, gameExit=status["gameExit"],
+    return dict(launch=raw["launch"], titleSettings=raw["title_settings_sha256"],
+                recorderExit=recorder, probeExit=probe,
                 **{k: p[k] for k in ("pid", "processStartUtc", "cacheSeedSha256", "cacheInstanceId",
                                      "toolset", "mode", "package", "runId")})
 

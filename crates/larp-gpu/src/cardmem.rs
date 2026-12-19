@@ -230,7 +230,7 @@ fn capped_budget(system: u64, asked: u64) -> u64 {
 /// Sample after a large allocation without resetting this frame's placement accounting.
 pub(crate) fn fresh_figures() -> Option<Figures> {
     crate::host::host().and_then(|h| h.video_memory()).map(|[system, used, ..]| Figures {
-        budget: effective_budget(aegis_budget(system)),
+        budget: effective_budget(fitted_budget(system)),
         system,
         used,
     })
@@ -242,33 +242,33 @@ pub(crate) fn figures() -> Option<Figures> {
     look().figures
 }
 
-/// The AegisDX budget adjustment (VODKA Enhanced): the layer's planning
+/// The automatic budget fit (VODKA Enhanced): the layer's planning
 /// budget is the system's plus about 3/32 (the same `>> 4 + >> 5` the
-/// standalone dxgi proxy computed), hard-capped at `LARP_AEGISDX_CAP_MB`
-/// (default 768 MiB). `LARP_AEGISDX_MODE=off` (or `=0`) passes the
+/// standalone dxgi proxy computed), hard-capped at `LARP_BUDGET_FIT_CAP_MB`
+/// (default 768 MiB). `LARP_BUDGET_FIT=off` (or `=0`) passes the
 /// system's budget through unchanged. Only the planning budget is
 /// adjusted: usage and the NON_LOCAL group stay real, and the
 /// classifications below keep judging by the system's number, so a tight
 /// card stays tight. Memory past the real budget is demoted by WDDM into
 /// system RAM (the spill).
-pub(crate) fn aegis_budget(real: u64) -> u64 {
-    let adjusted = aegis_budget_with(real, aegis_off(), aegis_cap());
+pub(crate) fn fitted_budget(real: u64) -> u64 {
+    let adjusted = fitted_budget_with(real, fit_off(), fit_cap());
     static CALLS: AtomicU64 = AtomicU64::new(0);
     if adjusted != real && CALLS.fetch_add(1, Relaxed) < 3 {
         tracing::info!(
-            "AegisDX budget: system={} MB -> planning={} MB (+{} MB, cap={} MB)",
+            "budget fit: system={} MB -> planning={} MB (+{} MB, cap={} MB)",
             real >> 20,
             adjusted >> 20,
             (adjusted - real) >> 20,
-            aegis_cap() >> 20
+            fit_cap() >> 20
         );
     }
     adjusted
 }
 
-/// [`aegis_budget`]'s arithmetic: `real` plus 3/32, at most `cap` extra,
+/// [`fitted_budget`]'s arithmetic: `real` plus 3/32, at most `cap` extra,
 /// never for a budget of 1 MiB or less.
-fn aegis_budget_with(real: u64, off: bool, cap: u64) -> u64 {
+fn fitted_budget_with(real: u64, off: bool, cap: u64) -> u64 {
     if off || real <= (1 << 20) {
         return real;
     }
@@ -276,29 +276,29 @@ fn aegis_budget_with(real: u64, off: bool, cap: u64) -> u64 {
     real.saturating_add(extra)
 }
 
-/// `LARP_AEGISDX_MODE=off` (or `=0`): pass the system's budget through
+/// `LARP_BUDGET_FIT=off` (or `=0`): pass the system's budget through
 /// unchanged. Unset or any other value selects auto.
-fn aegis_off() -> bool {
+fn fit_off() -> bool {
     static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *OFF.get_or_init(|| {
-        let off = std::env::var("LARP_AEGISDX_MODE").is_ok_and(|v| aegis_off_value(&v));
-        tracing::info!(off, "perf: AegisDX budget adjustment (LARP_AEGISDX_MODE)");
+        let off = std::env::var("LARP_BUDGET_FIT").is_ok_and(|v| fit_off_value(&v));
+        tracing::info!(off, "perf: automatic budget fit (LARP_BUDGET_FIT)");
         off
     })
 }
 
-/// [`aegis_off`]'s spellings: `off` in any case, or `0`.
-fn aegis_off_value(v: &str) -> bool {
+/// [`fit_off`]'s spellings: `off` in any case, or `0`.
+fn fit_off_value(v: &str) -> bool {
     let v = v.trim();
     v.eq_ignore_ascii_case("off") || v == "0"
 }
 
-/// `LARP_AEGISDX_CAP_MB=<n>`: the hard limit on the automatic headroom,
+/// `LARP_BUDGET_FIT_CAP_MB=<n>`: the hard limit on the automatic headroom,
 /// in MiB. Default 768.
-fn aegis_cap() -> u64 {
+fn fit_cap() -> u64 {
     static CAP: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     *CAP.get_or_init(|| {
-        std::env::var("LARP_AEGISDX_CAP_MB")
+        std::env::var("LARP_BUDGET_FIT_CAP_MB")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
             .map(|mib| mib.saturating_mul(1 << 20))
@@ -1021,24 +1021,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn aegis_budget_adds_three_thirty_seconds_capped() {
+    fn fitted_budget_adds_three_thirty_seconds_capped() {
         const MIB: u64 = 1 << 20;
         // 5152 MiB * 3/32 = 483 MiB, under the 768 MiB cap.
-        assert_eq!(super::aegis_budget_with(5152 * MIB, false, 768 * MIB), 5152 * MIB + 483 * MIB);
+        assert_eq!(super::fitted_budget_with(5152 * MIB, false, 768 * MIB), 5152 * MIB + 483 * MIB);
         // 12288 MiB * 3/32 = 1152 MiB, capped at 768.
-        assert_eq!(super::aegis_budget_with(12288 * MIB, false, 768 * MIB), 12288 * MIB + 768 * MIB);
-        assert_eq!(super::aegis_budget_with(5152 * MIB, true, 768 * MIB), 5152 * MIB);
-        assert_eq!(super::aegis_budget_with(MIB, false, 768 * MIB), MIB);
-        assert_eq!(super::aegis_budget_with(0, false, 768 * MIB), 0);
+        assert_eq!(super::fitted_budget_with(12288 * MIB, false, 768 * MIB), 12288 * MIB + 768 * MIB);
+        assert_eq!(super::fitted_budget_with(5152 * MIB, true, 768 * MIB), 5152 * MIB);
+        assert_eq!(super::fitted_budget_with(MIB, false, 768 * MIB), MIB);
+        assert_eq!(super::fitted_budget_with(0, false, 768 * MIB), 0);
     }
 
     #[test]
-    fn aegis_off_takes_zero_or_off() {
-        assert!(super::aegis_off_value("0"));
-        assert!(super::aegis_off_value("off"));
-        assert!(super::aegis_off_value(" OFF "));
-        assert!(!super::aegis_off_value("auto"));
-        assert!(!super::aegis_off_value("1"));
+    fn fit_off_takes_zero_or_off() {
+        assert!(super::fit_off_value("0"));
+        assert!(super::fit_off_value("off"));
+        assert!(super::fit_off_value(" OFF "));
+        assert!(!super::fit_off_value("auto"));
+        assert!(!super::fit_off_value("1"));
     }
 
     #[test]
